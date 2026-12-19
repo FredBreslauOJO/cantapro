@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     if(!offer || body.cents!==offer.cents) return res.status(409).json({code:'OFFER_CHANGED'});
     const priceId=PRICES[offer.key];
     if(!priceId) return res.status(503).json({error:'Checkout indisponível.'});
-    await verifyBilling(stripe,PRICES,appUrl());
+    await verifyBilling(stripe,PRICES);
     const price=await stripe.prices.retrieve(priceId);
     if(!matchesOffer(price,offer)) throw new Error('Invalid regional price');
     const locale=['es','en'].includes(body.lang)?body.lang:'pt-BR';

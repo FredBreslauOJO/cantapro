@@ -1,5 +1,5 @@
 import {verifyBilling} from '../server/readiness.js';
-import {clients,PRICES,appUrl} from '../server/billing.js';
+import {clients,PRICES} from '../server/billing.js';
 import {regionalOffer} from '../server/region.js';
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -8,7 +8,7 @@ export default async function handler(req,res){
   const offer=regionalOffer(req.headers['x-vercel-ip-country']);
   if(offer && process.env.VERCEL_ENV==='production'){
     try {
-      await verifyBilling(clients().stripe,PRICES,appUrl());
+      await verifyBilling(clients().stripe,PRICES);
     } catch(error) {
       console.error('Billing unavailable',error.message);
       const reasons=['Billing configuration missing','Webhook configuration','Price configuration','Domestic price','International price','Endpoint lookup','Regional price mismatch','Inactive billing webhook'];
