@@ -4,13 +4,14 @@ import {X} from 'lucide-react';
 import {openBilling} from '../lib/billing';
 import {lang,t} from '../lib/locale.js';
 
-export default function PaywallModal({isOpen,onClose}){
+export default function PaywallModal({isOpen,onClose,preview=false}){
  const {price,cents,reload}=useOffer(isOpen?"/api/offer":null,lang);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  async function checkout(){
   if(busy||cents===null)return;
   if(!cents){reload();return;}
+  if(preview){onClose();return;}
   setBusy(true);setError('');
   try{await openBilling('checkout',{plan:'monthly',lang,cents})}
   catch(err){if(err.code==='OFFER_CHANGED')reload();setError(err.message);setBusy(false)}
@@ -26,6 +27,6 @@ export default function PaywallModal({isOpen,onClose}){
  <p className="text-xs mb-2">{t('Quando disponível, escolha sua moeda no checkout. O valor convertido pode variar com o câmbio.', 'Choose your currency at checkout where available. The converted amount may vary with exchange rates.', 'Elige tu moneda al pagar cuando esté disponible. El importe convertido puede variar con el tipo de cambio.')}</p>
  <p className="text-xs mb-4">{t('Renovação automática. Cancele quando quiser.','Renews automatically. Cancel anytime.','Renovación automática. Cancela cuando quieras.')}</p>
  {error&&<p role="alert">{error}</p>}
- <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy?'…':t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
+ <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy||cents===null?'...':!cents?t('Recarregar preço','Reload price','Recargar precio'):preview?t('Entrar para continuar','Sign in to continue','Inicia sesión para continuar'):t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
  </section></div>
 }

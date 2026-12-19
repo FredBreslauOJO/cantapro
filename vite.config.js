@@ -37,7 +37,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg,jpeg,gif}'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackAllowlist: [/^(?!\/__).*/],
+        navigateFallbackDenylist: [/^\/(?:__|api\/)/],
         // 👇 AQUI ESTÁ A MÁGICA QUE LIBERA O VÍDEO 👇
         maximumFileSizeToCacheInBytes: 10000000 // Aumenta o limite para 10 MB
       }

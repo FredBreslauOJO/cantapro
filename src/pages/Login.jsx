@@ -1,3 +1,4 @@
+import PaywallModal from '../components/PaywallModal';
 import {t, interpolate} from '../lib/locale.js';
 import Language from '../components/Language';
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import { supabase, beginSignIn } from '../lib/supabase';
 import { Lock, Mail, Loader2, Music, ArrowLeft, Send } from 'lucide-react';
 
 export default function Login() {
+  const [plans,setPlans]=useState(false);
   const [view, setView] = useState('login'); // 'login' ou 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -192,6 +194,8 @@ export default function Login() {
               >
                 {t("Criar Conta Grátis.", "Create a free account", "Crea una cuenta gratis")}
               </button>
+              <button type="button" className="block mx-auto mt-3 text-xs font-bold underline" onClick={()=>setPlans(true)}>{t('Comparar Free e Pro','Compare Free and Pro','Comparar Free y Pro')}</button>
+              <PaywallModal preview isOpen={plans} onClose={()=>setPlans(false)} />
             </div>
           </div>
         ) : (
