@@ -9,6 +9,7 @@ export async function verifyBilling(stripe, prices, origin) {
      stripe.prices.retrieve(prices.monthly).catch(()=>{throw Error('Domestic price')}),stripe.prices.retrieve(prices.international).catch(()=>{throw Error('International price')}),
      stripe.webhookEndpoints.list({limit:100}).catch(()=>{throw Error('Endpoint lookup')})
    ]);
+   if(process.env.VERCEL_ENV==='production' && (!domestic.livemode || !international.livemode)) throw Error('Regional price mismatch');
    if(!matchesOffer(domestic,regionalOffer('BR')) || !matchesOffer(international,regionalOffer('US')) ||
       domestic.product!==international.product) throw Error('Regional price mismatch');
    const required=['invoice.paid','customer.subscription.updated','customer.subscription.deleted'];
