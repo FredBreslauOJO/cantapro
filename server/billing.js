@@ -2,7 +2,7 @@ import {subscriptionPlan as resolvePlan} from './plans.js';
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 export const PRICES = {
-  international: process.env.STRIPE_INTERNATIONAL_PRICE_ID,
+  international: process.env.STRIPE_INTERNATIONAL_PRICE_ID || (process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_') ? 'price_1UoQdYGutIbUzoXGgfdeYPO0' : undefined),
   monthly: process.env.STRIPE_MONTHLY_PRICE_ID || (process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_') ? 'price_1UoPqFGutIbUzoXGSt2ZsAGM' : undefined),
   base: process.env.STRIPE_BASE_PRICE_ID || 'price_1TnOE2GutIbUzoXGLcIIC1L4',
   pro: process.env.STRIPE_PRO_PRICE_ID || 'price_1TiJHhGutIbUzoXGiv6xZ4sT',

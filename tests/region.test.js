@@ -22,3 +22,17 @@ test('Each region only accepts its active BRL monthly amount',()=>{
  assert.ok(matchesOffer({...price,unit_amount:599},regionalOffer('BR')));
  assert.equal(subscriptionPlan({status:'active',latest_invoice:{status:'paid'},items:{data:[{price:{id:'intl'}}]}},{international:'intl'}),'pro');
 });
+
+test('Only matching prices and an enabled event destination pass readiness',async()=>{
+ const {verifyBilling}=await import('../server/readiness.js');
+ const prev=process.env.STRIPE_WEBHOOK_SECRET;
+ process.env.STRIPE_WEBHOOK_SECRET='fixture';
+ try{
+   const w={status:'disabled',url:'https://example.com/api/webhook',enabled_events:['*']};
+   const stripe={prices:{retrieve:async n=>({product:'same',currency:'brl',unit_amount:n,active:true,billing_scheme:'per_unit',recurring:{interval:'month',interval_count:1,usage_type:'licensed'}})},webhookEndpoints:{list:async()=>({data:[w]})}};
+   const check=()=>verifyBilling(stripe,{monthly:599,international:1199},'https://example.com');
+   await assert.rejects(check(),/Inactive/);
+   w.status='enabled';
+   await check();
+ }finally{if(prev===undefined)delete process.env.STRIPE_WEBHOOK_SECRET;else process.env.STRIPE_WEBHOOK_SECRET=prev}
+});

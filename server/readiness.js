@@ -1,0 +1,19 @@
+import {matchesOffer,regionalOffer} from './region.js';
+let checkedUntil=0, pending;
+export async function verifyBilling(stripe, prices, origin) {
+ if(Date.now()<checkedUntil) return;
+ if(!pending) pending=(async()=>{
+   if(!process.env.STRIPE_WEBHOOK_SECRET || !prices.monthly || !prices.international) throw Error('Missing billing configuration');
+   const [domestic,international,webhooks]=await Promise.all([
+     stripe.prices.retrieve(prices.monthly),stripe.prices.retrieve(prices.international),
+     stripe.webhookEndpoints.list({limit:100})
+   ]);
+   if(!matchesOffer(domestic,regionalOffer('BR')) || !matchesOffer(international,regionalOffer('US')) ||
+      domestic.product!==international.product) throw Error('Regional price mismatch');
+   const required=['invoice.paid','customer.subscription.updated','customer.subscription.deleted'];
+   if(!webhooks.data.some(w=>w.status==='enabled' && w.url===origin+'/api/webhook' &&
+      (w.enabled_events.includes('*')||required.every(e=>w.enabled_events.includes(e))))) throw Error('Inactive billing webhook');
+   checkedUntil=Date.now()+60000;
+ })().finally(()=>{pending=null});
+ return pending;
+}
