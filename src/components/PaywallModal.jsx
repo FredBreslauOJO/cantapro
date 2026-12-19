@@ -5,12 +5,12 @@ import {openBilling} from '../lib/billing';
 import {lang,t} from '../lib/locale.js';
 
 export default function PaywallModal({isOpen,onClose,preview=false}){
- const {price,cents,reload}=useOffer(isOpen?"/api/offer":null,lang);
+ const {price,cents,reload,available}=useOffer(isOpen?"/api/offer":null,lang);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  async function checkout(){
   if(busy||cents===null)return;
-  if(!cents){reload();return;}
+  if(!cents||!available){reload();return;}
   if(preview){onClose();return;}
   setBusy(true);setError('');
   try{await openBilling('checkout',{plan:'monthly',lang,cents})}
@@ -26,7 +26,8 @@ export default function PaywallModal({isOpen,onClose,preview=false}){
  <p className="text-3xl my-4 font-black">{price}{t('/mês','/month','/mes')}</p>
  <p className="text-xs mb-2">{t('Quando disponível, escolha sua moeda no checkout. O valor convertido pode variar com o câmbio.', 'Choose your currency at checkout where available. The converted amount may vary with exchange rates.', 'Elige tu moneda al pagar cuando esté disponible. El importe convertido puede variar con el tipo de cambio.')}</p>
  <p className="text-xs mb-4">{t('Renovação automática. Cancele quando quiser.','Renews automatically. Cancel anytime.','Renovación automática. Cancela cuando quieras.')}</p>
+ {cents!==null&&!available&&<p role="status">{t("Assinaturas temporariamente indisponíveis. O Free continua disponível.","Subscriptions are temporarily unavailable. You can still use Free.","Suscripciones temporalmente no disponibles. Puedes seguir usando Free.")}</p>}
  {error&&<p role="alert">{error}</p>}
- <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy||cents===null?'...':!cents?t('Recarregar preço','Reload price','Recargar precio'):preview?t('Entrar para continuar','Sign in to continue','Inicia sesión para continuar'):t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
+ <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy||cents===null?'...':!cents||!available?t('Recarregar preço','Reload price','Recargar precio'):preview?t('Entrar para continuar','Sign in to continue','Inicia sesión para continuar'):t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
  </section></div>
 }

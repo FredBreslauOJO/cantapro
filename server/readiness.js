@@ -3,10 +3,11 @@ let checkedUntil=0, pending;
 export async function verifyBilling(stripe, prices, origin) {
  if(Date.now()<checkedUntil) return;
  if(!pending) pending=(async()=>{
-   if(!process.env.STRIPE_WEBHOOK_SECRET || !prices.monthly || !prices.international) throw Error('Missing billing configuration');
+   if(!process.env.STRIPE_WEBHOOK_SECRET) throw Error('Webhook configuration');
+   if(!prices.monthly || !prices.international) throw Error('Price configuration');
    const [domestic,international,webhooks]=await Promise.all([
-     stripe.prices.retrieve(prices.monthly),stripe.prices.retrieve(prices.international),
-     stripe.webhookEndpoints.list({limit:100})
+     stripe.prices.retrieve(prices.monthly).catch(()=>{throw Error('Domestic price')}),stripe.prices.retrieve(prices.international).catch(()=>{throw Error('International price')}),
+     stripe.webhookEndpoints.list({limit:100}).catch(()=>{throw Error('Endpoint lookup')})
    ]);
    if(!matchesOffer(domestic,regionalOffer('BR')) || !matchesOffer(international,regionalOffer('US')) ||
       domestic.product!==international.product) throw Error('Regional price mismatch');

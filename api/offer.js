@@ -11,8 +11,9 @@ export default async function handler(req,res){
       await verifyBilling(clients().stripe,PRICES,appUrl());
     } catch(error) {
       console.error('Billing unavailable',error.message);
-      return res.status(503).json({cents:null});
+      const reasons=['Billing configuration missing','Webhook configuration','Price configuration','Domestic price','International price','Endpoint lookup','Regional price mismatch','Inactive billing webhook'];
+      return res.status(503).json({cents:offer.cents,available:false,reference:'CP'+(reasons.indexOf(error.message)+1)});
     }
   }
-  return res.status(offer?200:503).json({cents:offer?.cents ?? null});
+  return res.status(offer?200:503).json({cents:offer?.cents ?? null,available:!!offer});
 }
