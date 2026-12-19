@@ -25,6 +25,14 @@ test('Free quotas, invites, successful imports and paid access',async()=>{
   await login(b);
   await make();
   await db.query('select accept_setlist_invite($1,$2)',[show,invite]);
+  await exec('reset role; update setlist_members set collaborative=false; update setlist_invites set collaborative=false');
+  await login(b);
+  await db.query('select accept_setlist_invite($1,$2)',[show,invite]);
+  await assert.rejects(db.query("insert into setlist_items(setlist_id,item_type,content,order_index) values ($1,'divider','Test',1)",[show]),/row-level security/);
+  await login(a);
+  const fresh=await value('select create_setlist_invite($1) v',[show]);
+  await login(b);
+  await db.query('select accept_setlist_invite($1,$2)',[show,fresh]);
   await db.query("insert into setlist_items(setlist_id,item_type,content,order_index) values ($1,'divider','Test',1)",[show]);
   await assert.rejects(make(),/FREE_SETLIST/);
   await assert.rejects(db.query('select create_setlist_invite($1)',[show]),/Owner required/);

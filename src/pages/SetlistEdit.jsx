@@ -117,7 +117,8 @@ export default function SetlistEdit() {
   const [librarySongs, setLibrarySongs] = useState([]);
   const [setlistItems, setSetlistItems] = useState([]);
 
-  const isReadOnly = !isOnline;
+  const [editableGuestId, setEditableGuestId] = useState(null);
+  const isReadOnly = !isOnline || (isGuest && (plan || 'free') === 'free' && editableGuestId !== id);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -158,6 +159,10 @@ export default function SetlistEdit() {
         setBandName(setlist.band_name || "");
         setDate(setlist.date || "");
         setIsGuest(setlist.owner_id !== user.id);
+        if (setlist.owner_id !== user.id) {
+          const { data } = await supabase.from('setlist_members').select('collaborative').match({setlist_id:id,user_id:user.id}).maybeSingle();
+          setEditableGuestId(data?.collaborative ? id : null);
+        }
       } else { setUnavailable(!saved); return; }
 
       const { data: songsData } = await supabase.from('songs').select('*').eq('owner_id', user.id).order('title', { ascending: true });
