@@ -1,16 +1,19 @@
+import {useOffer} from '../lib/useOffer';
 import {useState} from 'react';
 import {X} from 'lucide-react';
 import {openBilling} from '../lib/billing';
 import {lang,t} from '../lib/locale.js';
 
 export default function PaywallModal({isOpen,onClose}){
+ const {price,cents,reload}=useOffer(isOpen?"/api/offer":null,lang);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  async function checkout(){
-  if(busy)return;
+  if(busy||cents===null)return;
+  if(!cents){reload();return;}
   setBusy(true);setError('');
-  try{await openBilling('checkout',{plan:'monthly',lang})}
-  catch(err){setError(err.message);setBusy(false)}
+  try{await openBilling('checkout',{plan:'monthly',lang,cents})}
+  catch(err){if(err.code==='OFFER_CHANGED')reload();setError(err.message);setBusy(false)}
  }
  if(!isOpen)return null;
  return <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80" onClick={onClose}>
@@ -19,9 +22,10 @@ export default function PaywallModal({isOpen,onClose}){
  <h2 id="offer" className="font-black text-3xl tracking-tight">CANTA.PRO</h2>
  <p className="my-4">{t('No Free você tem 5 downloads online por conta, sem renovação, até 10 letras e 1 repertório próprio. Exclua o atual para criar outro. Convites recebidos ficam de fora da conta.','Free includes 5 lifetime online downloads, up to 10 lyrics and one setlist of your own. Delete it to create another. Invites don’t count.','Free incluye 5 descargas en total, hasta 10 letras y un repertorio propio. Elimínalo para crear otro. Las invitaciones no cuentan.')}</p>
  <p className="font-bold">{t('No Pro, baixe quantas letras quiser e monte um repertório para cada show.','With Pro, download unlimited lyrics and build a setlist for every gig.','Con Pro, descarga letras sin límite y crea un repertorio para cada show.')}</p>
- <p className="text-3xl my-4 font-black">R$ 5,99{t('/mês','/month','/mes')}</p>
+ <p className="text-3xl my-4 font-black">{price}{t('/mês','/month','/mes')}</p>
+ <p className="text-xs mb-2">{t('Quando disponível, escolha sua moeda no checkout. O valor convertido pode variar com o câmbio.', 'Choose your currency at checkout where available. The converted amount may vary with exchange rates.', 'Elige tu moneda al pagar cuando esté disponible. El importe convertido puede variar con el tipo de cambio.')}</p>
  <p className="text-xs mb-4">{t('Renovação automática. Cancele quando quiser.','Renews automatically. Cancel anytime.','Renovación automática. Cancela cuando quieras.')}</p>
  {error&&<p role="alert">{error}</p>}
- <button disabled={busy} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy?'…':t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
+ <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy?'…':t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
  </section></div>
 }

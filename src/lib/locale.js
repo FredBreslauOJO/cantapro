@@ -3,7 +3,7 @@ function preferred(){
  let value=new URLSearchParams(location.search).get('lang');
  try{value ||= localStorage.getItem('canta-lang')}catch{}
  value ||= navigator.language?.slice(0,2);
- return ['en','es'].includes(value)?value:'pt';
+ return ['pt','es'].includes(value)?value:'en';
 }
 export const lang=preferred();
 export const locale=lang==='pt'?'pt-BR':lang;
