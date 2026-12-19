@@ -1,3 +1,4 @@
+import {t} from '../lib/locale.js';
 // One durable, atomic document per account. Readers use the hydrated copy so
 // rendering never waits for a network request or repeatedly parses large JSON.
 let database;
@@ -12,19 +13,19 @@ function transaction(action, mode = 'readwrite') {
     const tx = database.transaction('accounts', mode);
     action(tx.objectStore('accounts'));
     tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error || new Error('Falha no armazenamento local.'));
-    tx.onabort = () => reject(tx.error || new Error('Gravação local interrompida.'));
+    tx.onerror = () => reject(tx.error || new Error(t("Falha no armazenamento local.", "Local storage failed.", "Error de almacenamiento local.")));
+    tx.onabort = () => reject(tx.error || new Error(t("Gravação local interrompida.", "Local save interrupted.", "Guardado local interrumpido.")));
   });
 }
 export function initializeOfflineStore() {
   if (!supportsOfflineStore()) return Promise.resolve();
   if (opening) return opening;
   opening = new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('O armazenamento local demorou a abrir. Feche outras abas e tente novamente.')), 4000);
+    const timeout = setTimeout(() => reject(new Error(t("O armazenamento local demorou a abrir. Feche outras abas e tente novamente.", "Storage timed out. Close other tabs and retry.", "El almacenamiento tardó demasiado. Cierra otras pestañas y vuelve a intentarlo."))), 4000);
     const request = indexedDB.open('canta-offline-v1', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('accounts');
     request.onerror = () => { clearTimeout(timeout); reject(request.error); };
-    request.onblocked = () => { clearTimeout(timeout); reject(new Error('Feche outras abas para atualizar o armazenamento offline.')); };
+    request.onblocked = () => { clearTimeout(timeout); reject(new Error(t("Feche outras abas para atualizar o armazenamento offline.", "Close other tabs to update offline storage.", "Cierra otras pestañas para actualizar el almacenamiento local."))); };
     request.onsuccess = async () => {
       database = request.result;
       database.onversionchange = () => database.close();

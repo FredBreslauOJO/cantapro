@@ -1,3 +1,4 @@
+import {t} from '../lib/locale.js';
 import { useAuth } from '../lib/AuthContext';
 import { userCache } from '../lib/userCache';
 import { useState } from 'react';
@@ -7,52 +8,52 @@ import { Music, Globe, Clock, ListMusic, Share2, Zap, ChevronRight, X, Play, Che
 const STEPS = [
   // --- A JORNADA FUNDAMENTAL ---
   {
-    title: "1. Suas Letras",
-    description: "Tudo começa aqui. Escreva, cole ou importe da internet para a sua Biblioteca Pessoal. Sem letras, não há show.",
+    title: t("1. Suas Letras", "1. Your lyrics", "1. Tus letras"),
+    description: t("Digite, cole ou importe letras para sua biblioteca.", "Type, paste or import lyrics into your library.", "Escribe, pega o importa letras a tu biblioteca."),
     icon: <Music size={48} />,
     color: "bg-blue-400"
   },
   {
-    title: "2. O Repertório",
-    description: "Com as músicas salvas, monte a ordem do show! Adicione as canções, arraste para ordenar, crie pausas e insira comentários para a banda.",
+    title: t("2. O Repertório", "2. Your setlist", "2. Tu repertorio"),
+    description: t("Adicione músicas, arraste para ordenar e marque pausas e notas para a banda.", "Add songs, drag them into order and mark breaks and notes for your band.", "Añade canciones, arrástralas para ordenarlas y marca pausas y notas para la banda."),
     icon: <ListMusic size={48} />,
     color: "bg-green-400"
   },
   {
-    title: "3. O Palco",
-    description: "Aperte o PLAY. A tela fica preta para focar apenas na letra. Controle a rolagem e acesse seu roteiro a qualquer momento no menu superior.",
+    title: t("3. O Palco", "3. On stage", "3. En el escenario"),
+    description: t("Toque em Play para ler no palco. Controle a rolagem e abra o repertório no menu superior.", "Press Play for a dark screen with lyrics. Control scrolling and open the setlist from the top menu.", "Pulsa Play para ver la letra sobre fondo oscuro. Controla el desplazamiento y abre el repertorio desde el menú superior."),
     icon: <Play size={48} className="ml-1" />,
     color: "bg-red-500"
   },
   {
-    title: "Tudo Pronto!",
-    description: "Você já sabe o essencial. Pode ir para o app agora ou tirar 1 minuto para conhecer nossas funcionalidades profissionais.",
+    title: t("Tudo Pronto!", "You’re ready!", "¡Todo listo!"),
+    description: t("Entre no app ou conheça os recursos avançados em um minuto.", "Open the app or spend a minute exploring advanced features.", "Entra en la app o dedica un minuto a explorar las funciones avanzadas."),
     icon: <CheckCircle2 size={48} />,
     color: "bg-white",
     isMidpoint: true // Marca onde o tutorial básico termina
   },
   // --- RECURSOS AVANÇADOS (Opcionais) ---
   {
-    title: "Busca Sincronizada",
-    description: "Não perca tempo digitando. Importe letras com os tempos (timecodes) já sincronizados automaticamente direto da web.",
+    title: t("Busca Sincronizada", "Synced lyrics", "Letras sincronizadas"),
+    description: t("Importe letras com os tempos já marcados.", "Import lyrics with timing already built in.", "Importa letras con los tiempos ya marcados."),
     icon: <Globe size={48} />,
     color: "bg-cyan-400"
   },
   {
-    title: "Edite o Timecode",
-    description: "Quer controle total? Ajuste o tempo exato de cada frase. O app até destaca as notas de palco em amarelo brilhante pra você.",
+    title: t("Edite o Timecode", "Edit timing", "Ajusta los tiempos"),
+    description: t("Ajuste cada frase. As notas de palco aparecem em amarelo.", "Fine-tune each line. Stage notes stand out in yellow.", "Ajusta cada frase. Las notas de escenario se destacan en amarillo."),
     icon: <Clock size={48} />,
     color: "bg-purple-400"
   },
   {
-    title: "Compartilhe e Imprima",
-    description: "A banda prefere o papel? Sem problema. Mande um link de colaboração no WhatsApp ou gere um PDF do setlist com um clique.",
+    title: t("Compartilhe e Imprima", "Share and print", "Comparte e imprime"),
+    description: t("Mande um link no grupo ou imprima o repertório em PDF.", "Send a link via WhatsApp or print a PDF for the band.", "Envía un enlace por WhatsApp o imprime un PDF para la banda."),
     icon: <Share2 size={48} />,
     color: "bg-pink-400"
   },
   {
-    title: "Pedais Bluetooth",
-    description: "Toque com as mãos livres! Use seu pedal via Bluetooth (Setas/Espaço) para avançar as músicas ou pausar a rolagem.",
+    title: t("Pedais Bluetooth", "Bluetooth pedals", "Pedales Bluetooth"),
+    description: t("Use as setas ou o espaço do pedal para mudar de música ou pausar a rolagem.", "Use arrow or space keys on your pedal to change songs or pause scrolling.", "Usa las flechas o el espacio del pedal para cambiar de canción o pausar el desplazamiento."),
     icon: <Zap size={48} />,
     color: "bg-yellow-400"
   }
@@ -81,13 +82,13 @@ export default function Onboarding() {
 
   return (
     <div className="fixed inset-0 bg-black z-[200] flex flex-col font-sans text-white select-none">
-      
+
       {/* Header - Progresso e Fechar */}
       <div className="p-6 flex justify-between items-center h-20 shrink-0">
         <div className="flex gap-1.5">
           {STEPS.map((_, idx) => (
-            <div 
-              key={idx} 
+            <div
+              key={idx}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 idx === currentStep ? 'bg-white w-8' : idx < currentStep ? 'bg-white/40 w-3' : 'bg-white/20 w-3'
               }`}
@@ -95,7 +96,7 @@ export default function Onboarding() {
           ))}
         </div>
         <button onClick={handleFinish} className="text-[10px] font-black uppercase tracking-widest text-white/50 hover:text-white flex items-center gap-1 active:scale-95 transition-all p-2 -mr-2">
-          Pular <X size={14} />
+          {t("Pular", "Skip", "Omitir")} <X size={14} />
         </button>
       </div>
 
@@ -104,11 +105,11 @@ export default function Onboarding() {
         <div className={`w-32 h-32 ${currentData.color} rounded-3xl border-4 border-white flex items-center justify-center text-black mb-10 shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] transition-colors duration-500 animate-bounce`}>
           {currentData.icon}
         </div>
-        
+
         <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-4 leading-none text-white drop-shadow-md">
           {currentData.title}
         </h1>
-        
+
         <p className="text-sm sm:text-base font-bold text-white/70 max-w-sm leading-relaxed">
           {currentData.description}
         </p>
@@ -118,25 +119,25 @@ export default function Onboarding() {
       <div className="p-6 sm:p-8 shrink-0 min-h-[140px] flex flex-col justify-end">
         {currentData.isMidpoint ? (
           <div className="space-y-4 w-full animate-fadeIn">
-            <button 
+            <button
               onClick={handleFinish}
               className="w-full py-5 bg-yellow-400 text-black border-2 border-transparent rounded-2xl font-black uppercase tracking-[0.15em] text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-yellow-300 transition-all shadow-[0_6px_0_0_#ca8a04] active:translate-y-1.5 active:shadow-none"
             >
-              Começar Agora
+              {t("Começar Agora", "Start now", "Empezar")}
             </button>
-            <button 
+            <button
               onClick={nextStep}
               className="w-full py-4 text-white/60 hover:text-white rounded-xl font-black uppercase tracking-widest text-[10px] sm:text-xs flex items-center justify-center gap-2 transition-colors active:scale-95"
             >
-              <Sparkles size={14} className="text-yellow-400" /> Conhecer Recursos Avançados
+              <Sparkles size={14} className="text-yellow-400" /> {t("Conhecer Recursos Avançados", "Explore advanced features", "Ver funciones avanzadas")}
             </button>
           </div>
         ) : (
-          <button aria-label="Próximo" 
+          <button aria-label={t("Próximo", "Next", "Siguiente")}
             onClick={nextStep}
             className="w-full py-5 bg-white text-black rounded-2xl font-black uppercase tracking-[0.2em] text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-gray-200 transition-all shadow-[0_6px_0_0_#a3a3a3] active:translate-y-1.5 active:shadow-none"
           >
-            {currentStep === STEPS.length - 1 ? "Ir para o App" : "Próximo Passo"}
+            {currentStep === STEPS.length - 1 ? t("Ir para o App", "Open app", "Abrir app") : t("Próximo Passo", "Next step", "Siguiente paso")}
             {currentStep !== STEPS.length - 1 && <ChevronRight size={18} className="-mr-1" />}
           </button>
         )}

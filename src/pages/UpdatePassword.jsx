@@ -1,3 +1,5 @@
+import {t} from '../lib/locale.js';
+import Language from '../components/Language';
 import { useAuth } from '../lib/AuthContext';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,7 +17,7 @@ export default function UpdatePassword() {
     // Ouve se há uma sessão de recuperação ativa ao carregar a página
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
-        setMessage('Sessão de recuperação validada. Digite sua nova senha.');
+        setMessage(t("Sessão de recuperação validada. Digite sua nova senha.", "Link verified. Enter your new password.", "Enlace validado. Introduce tu nueva contraseña."));
       }
     });
     return () => subscription.unsubscribe();
@@ -30,9 +32,9 @@ export default function UpdatePassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      
+
       finishRecovery();
-      setMessage('Senha atualizada com sucesso!');
+      setMessage(t("Senha atualizada com sucesso!", "Password updated!", "¡Contraseña actualizada!"));
       setTimeout(() => navigate('/'), 2000); // Vai para o app após 2 segundos
     } catch (err) {
       setError(err.message);
@@ -45,8 +47,9 @@ export default function UpdatePassword() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white border-4 border-black rounded-[2rem] w-full max-w-md p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-black uppercase tracking-tight">CANTA PRO</h1>
-          <p className="text-xs font-bold text-gray-400 tracking-widest uppercase mt-1">Criar Nova Senha</p>
+          <Language/>
+        <h1 className="text-3xl font-black uppercase tracking-tight">CANTA PRO</h1>
+          <p className="text-xs font-bold text-gray-400 tracking-widest uppercase mt-1">{t("Criar Nova Senha", "Create new password", "Crear nueva contraseña")}</p>
         </div>
 
         {error && (
@@ -61,10 +64,10 @@ export default function UpdatePassword() {
           </div>
         )}
 
-        {!user && <p role="alert">Abra o link de recuperação enviado ao seu e-mail.</p>}
+        {!user && <p role="alert">{t("Abra o link de recuperação enviado ao seu e-mail.", "Open the reset link in your email.", "Abre el enlace de recuperación en tu correo.")}</p>}
         <form onSubmit={handleUpdate} className="space-y-4">
           <div>
-            <label className="block text-[10px] font-black uppercase tracking-widest text-black mb-1">Nova Senha</label>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-black mb-1">{t("Nova Senha", "New password", "Nueva contraseña")}</label>
             <input
               type="password"
               value={password}
@@ -80,7 +83,7 @@ export default function UpdatePassword() {
             disabled={loading || !user}
             className="w-full py-4 mt-2 bg-black text-white text-sm font-black uppercase tracking-widest rounded-xl hover:opacity-80 transition-opacity disabled:opacity-40 active:scale-95 transition-transform"
           >
-            {loading ? 'Salvando...' : 'Atualizar Senha'}
+            {loading ? t("Salvando...", "Saving…", "Guardando…") : t("Atualizar Senha", "Update password", "Actualizar contraseña")}
           </button>
         </form>
       </div>

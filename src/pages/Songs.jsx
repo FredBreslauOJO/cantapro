@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from "react";
+import {t, interpolate} from '../lib/locale.js';
+import { userCache, readCache, invalidateContent } from '../lib/userCache';
+import { getOfflineSnapshot } from '../lib/offline';
+import { useState, useEffectEvent, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Search, ArrowLeft, Globe, CheckSquare, Square, Trash2, AlertTriangle, Loader2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import PaywallModal from "../components/PaywallModal";
 import OnlineLyricsSearch from "../components/OnlineLyricsSearch";
-import LoadingScreen from "../components/LoadingScreen"; 
+import LoadingScreen from "../components/LoadingScreen";
 
 export default function Songs() {
   const [songs, setSongs] = useState([]);
@@ -14,52 +17,52 @@ export default function Songs() {
   const [loading, setLoading] = useState(true);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [showOnlineSearch, setShowOnlineSearch] = useState(false);
-  
+
   const [isEditingMode, setIsEditingMode] = useState(false);
   const [selectedSongs, setSelectedSongs] = useState([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const navigate = useNavigate();
-  const { user, plan, isOnline } = useAuth(); 
+  const { user, plan, isOnline } = useAuth();
 
+  const loadForEffect = useEffectEvent(() => loadSongs());
   useEffect(() => {
     if (user) {
-      loadSongs();
+      loadForEffect();
     } else {
-      setLoading(false); 
+      setLoading(false);
     }
   }, [user]);
 
   const loadSongs = async () => {
-    // CHAVE DE CACHE ORIGINAL RESTAURADA PARA OS DADOS VOLTAREM A APARECER
-    const cached = localStorage.getItem('canta_songs_offline');
-    if (cached && songs.length === 0) {
+    const cached = JSON.stringify(getOfflineSnapshot(user.id)?.songs || readCache(user.id, 'canta_songs_offline'));
+    if (cached && cached !== 'null' && songs.length === 0) {
       const parsed = JSON.parse(cached);
       setSongs(parsed);
-      setLoading(false); 
+      setLoading(false);
     } else if (songs.length === 0) {
       setLoading(true);
     }
 
     if (!navigator.onLine || sessionStorage.getItem('canta_force_offline') === 'true') {
       setLoading(false);
-      return; 
+      return;
     }
 
     try {
       const { data, error } = await supabase
         .from('songs')
         .select('*')
-        .eq('created_by', user.email)
+        .eq('owner_id', user.id)
         .order('created_date', { ascending: false });
-      
+
       if (!error && data) {
         setSongs(data);
-        localStorage.setItem('canta_songs_offline', JSON.stringify(data));
+        userCache.setItem(user?.id, 'canta_songs_offline', JSON.stringify(data));
       }
     } catch (err) {
-      console.error("Modo offline ativado na listagem de letras.", err);
+      console.error(t("Modo offline ativado na listagem de letras.", "Lyrics list is offline.", "Lista de letras sin conexión."), err);
     } finally {
       setLoading(false);
     }
@@ -74,30 +77,15 @@ export default function Songs() {
     navigate("/songs/new");
   };
 
-  const handleSaveLyricsFromWeb = async (songData) => {
-    try {
-      const { error } = await supabase
-        .from('songs')
-        .insert({
-          created_by: user.email, 
-          title: songData.title,
-          artist: songData.artist,
-          duration_seconds: Math.round(songData.duration) || 0,
-          lyrics_text: songData.raw_text || "",     
-          timecode_blocks: songData.blocks 
-        });
-
-      if (error) throw error;
-
-      setShowOnlineSearch(false);
-      loadSongs();
-    } catch (err) {
-      alert(`Erro ao importar letra: ${err.message}`);
-    }
+  const handleSaveLyricsFromWeb = async (id) => {
+    const {data} = await supabase.from('songs').select('*').eq('id',id).single();
+    invalidateContent(user.id, [], {song:data});
+    setShowOnlineSearch(false);
+    loadSongs();
   };
 
   const toggleSongSelection = (songId) => {
-    setSelectedSongs(prev => 
+    setSelectedSongs(prev =>
       prev.includes(songId) ? prev.filter(id => id !== songId) : [...prev, songId]
     );
   };
@@ -127,11 +115,13 @@ export default function Songs() {
 
       if (error) throw error;
 
+      invalidateContent(user.id, selectedSongs);
       setShowDeleteModal(false);
       cancelEditMode();
       loadSongs();
     } catch (err) {
-      alert("Ocorreu um erro ao excluir as músicas: " + err.message);
+      alert(t("Ocorreu um erro ao excluir as músicas: ", "Could not delete songs: ", "Error al eliminar canciones: ") + err.message);
+    } finally {
       setIsDeleting(false);
     }
   };
@@ -142,7 +132,7 @@ export default function Songs() {
   );
 
   const groupedSongs = filtered.reduce((acc, song) => {
-    const sortKey = (song[sortBy] || "Desconhecido").trim().toUpperCase();
+    const sortKey = (song[sortBy] || t("Desconhecido", "Unknown", "Desconocido")).trim().toUpperCase();
     const firstLetter = sortKey.charAt(0).match(/[A-Z]/) ? sortKey.charAt(0) : "#";
     if (!acc[firstLetter]) acc[firstLetter] = [];
     acc[firstLetter].push(song);
@@ -157,10 +147,10 @@ export default function Songs() {
 
   return (
     <div className="py-6 max-w-2xl mx-auto px-4 font-sans select-none text-black relative min-h-screen">
-      
+
       <div className="mb-4">
         <div className="flex items-center justify-between mb-4">
-          <button 
+          <button aria-label={t("Voltar", "Back", "Volver")}
             onClick={() => {
               if (showOnlineSearch) {
                 setShowOnlineSearch(false);
@@ -169,26 +159,26 @@ export default function Songs() {
               } else {
                 navigate("/");
               }
-            }} 
+            }}
             className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors text-black active:scale-95"
-            title="Voltar"
+            title={t("Voltar", "Back", "Volver")}
           >
             <ArrowLeft size={28} strokeWidth={2.5} />
           </button>
-          
+
           <div className="flex items-center gap-2">
             {!showOnlineSearch && !isEditingMode && (
               <button
-                onClick={() => setShowOnlineSearch(true)}
+                onClick={() => plan === 'free' && songs.length >= 10 ? setIsPaywallOpen(true) : setShowOnlineSearch(true)}
                 disabled={!isOnline}
                 className={`px-4 h-12 font-black text-[10px] sm:text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 transition-all
-                  ${!isOnline 
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed border-2 border-transparent" 
+                  ${!isOnline
+                    ? "bg-gray-200 text-gray-400 cursor-not-allowed border-2 border-transparent"
                     : "bg-black text-white border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none hover:bg-gray-800"
                   }
                 `}
               >
-                <Globe size={16} /> Buscar Web
+                <Globe size={16} /> {t("Buscar Web", "Web search", "Buscar en línea")}
               </button>
             )}
 
@@ -197,18 +187,18 @@ export default function Songs() {
                 onClick={() => setShowOnlineSearch(false)}
                 className="px-4 h-12 bg-white text-black border-2 border-black font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-gray-50"
               >
-                Cancelar
+                {t("Cancelar", "Cancel", "Cancelar")}
               </button>
             ) : isEditingMode ? (
                <button
                 onClick={toggleSelectAll}
                 className="px-4 h-12 bg-gray-100 text-black border-2 border-transparent font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center active:scale-95 transition-all hover:bg-gray-200"
               >
-                {selectedSongs.length === filtered.length ? "Desmarcar Todos" : "Marcar Todos"}
+                {selectedSongs.length === filtered.length ? t("Desmarcar Todos", "Deselect all", "Desmarcar todo") : t("Marcar Todos", "Select all", "Marcar todo")}
               </button>
             ) : (
-              <button 
-                onClick={handleCreateNew} 
+              <button aria-label={t('Criar música','Create song','Crear canción')}
+                onClick={handleCreateNew}
                 disabled={!isOnline}
                 className={`w-12 h-12 rounded-full flex items-center justify-center transition-opacity active:scale-95 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]
                   ${!isOnline ? "bg-gray-300 text-gray-500 opacity-50 cursor-not-allowed" : "bg-black text-white hover:opacity-80"}
@@ -222,19 +212,19 @@ export default function Songs() {
 
         <div>
           <p className="text-xs tracking-[0.15em] uppercase text-gray-400 mb-0.5">
-            {showOnlineSearch ? "Importação Global" : isEditingMode ? "Edição em Lote" : "Biblioteca"}
+            {showOnlineSearch ? t("Importação Global", "Bulk import", "Importación masiva") : isEditingMode ? t("Edição em Lote", "Bulk edit", "Edición en lote") : t("Biblioteca", "Library", "Biblioteca")}
           </p>
           <h1 className="text-3xl font-black tracking-tight uppercase text-foreground whitespace-nowrap">
-            {showOnlineSearch ? "Buscar na Web" : isEditingMode ? `${selectedSongs.length} Selecionadas` : "Editar Letras"}
+            {showOnlineSearch ? t("Buscar na Web", "Search online", "Buscar en línea") : isEditingMode ? interpolate(t("@ Selecionadas", "@ selected", "@ seleccionadas"), selectedSongs.length) : t("Editar Letras", "Edit lyrics", "Editar letras")}
           </h1>
         </div>
       </div>
 
       {showOnlineSearch ? (
         <div className="animate-fadeIn">
-          <OnlineLyricsSearch 
-            userPlan={plan} 
-            onSaveLyrics={handleSaveLyricsFromWeb} 
+          <OnlineLyricsSearch
+            userPlan={plan}
+            onSaveLyrics={handleSaveLyricsFromWeb}
             onUpgradeClick={() => setIsPaywallOpen(true)}
           />
         </div>
@@ -244,7 +234,7 @@ export default function Songs() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Buscar música ou artista..."
+              placeholder={t("Buscar música ou artista...", "Search songs or artists…", "Buscar canción o artista…")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               disabled={isEditingMode}
@@ -259,47 +249,47 @@ export default function Songs() {
                 disabled={isEditingMode}
                 className={`flex-1 min-h-[44px] rounded-lg text-[10px] font-bold tracking-wide transition-all uppercase ${sortBy === "title" ? "bg-white shadow-sm text-foreground" : "text-gray-400"} disabled:opacity-50`}
               >
-                Título
+                {t("Título", "Title", "Título")}
               </button>
               <button
                 onClick={() => setSortBy("artist")}
                 disabled={isEditingMode}
                 className={`flex-1 min-h-[44px] rounded-lg text-[10px] font-bold tracking-wide transition-all uppercase ${sortBy === "artist" ? "bg-white shadow-sm text-foreground" : "text-gray-400"} disabled:opacity-50`}
               >
-                Artista
+                {t("Artista", "Artist", "Artista")}
               </button>
             </div>
-            
+
             {!isEditingMode && songs.length > 0 && (
               <div className="flex items-center gap-2">
-                <button 
+                <button
                   onClick={() => setIsEditingMode(true)}
                   disabled={!isOnline}
                   className={`p-2 sm:px-3 sm:py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors flex items-center justify-center gap-1.5
                     ${!isOnline ? "text-gray-300 cursor-not-allowed" : "text-black/40 hover:text-black hover:bg-gray-100"}
                   `}
-                  title="Selecionar Músicas"
+                  title={t("Selecionar Músicas", "Select songs", "Elegir canciones")}
                 >
-                  <CheckSquare size={20} className="sm:w-4 sm:h-4" /> 
-                  <span className="hidden sm:inline">Selecionar</span>
+                  <CheckSquare size={20} className="sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">{t("Selecionar", "Select", "Seleccionar")}</span>
                 </button>
               </div>
             )}
           </div>
 
           {loading ? (
-            <LoadingScreen message="Carregando biblioteca..." />
+            <LoadingScreen message={t("Carregando biblioteca...", "Loading library…", "Cargando biblioteca…")} />
           ) : filtered.length === 0 ? (
             <div className="text-center py-16">
-              <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-4">Nenhuma música encontrada.</p>
-              <button 
-                onClick={handleCreateNew} 
+              <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-4">{t("Nenhuma música encontrada.", "No songs found.", "No se encontraron canciones.")}</p>
+              <button
+                onClick={handleCreateNew}
                 disabled={!isOnline}
                 className={`px-6 py-4 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-opacity active:scale-95
                   ${!isOnline ? "bg-gray-400 cursor-not-allowed" : "bg-black hover:opacity-80"}
                 `}
               >
-                Adicionar primeira música
+                {t("Adicionar primeira música", "Add your first song", "Añadir primera canción")}
               </button>
             </div>
           ) : (
@@ -315,12 +305,12 @@ export default function Songs() {
                       .map(song => {
                         const isSelected = selectedSongs.includes(song.id);
                         return (
-                          <button
+                          <button aria-label={t('Alterar seleção','Change selection','Cambiar selección')}
                             key={song.id}
                             onClick={() => isEditingMode ? toggleSongSelection(song.id) : navigate(`/songs/${song.id}`)}
                             className={`w-full flex items-center px-3 min-h-[52px] border-b-2 transition-colors rounded-lg text-left active:scale-[0.99] group
-                              ${isEditingMode 
-                                ? (isSelected ? 'bg-yellow-50 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' : 'bg-transparent border-black/5 hover:bg-gray-50') 
+                              ${isEditingMode
+                                ? (isSelected ? 'bg-yellow-50 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' : 'bg-transparent border-black/5 hover:bg-gray-50')
                                 : 'border-black/10 hover:bg-black hover:text-white'
                               }
                             `}
@@ -357,13 +347,13 @@ export default function Songs() {
       {isEditingMode && selectedSongs.length > 0 && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-black border-2 border-black p-2 rounded-2xl flex items-center shadow-[4px_4px_0px_0px_rgba(250,204,21,1)] z-40 w-[90%] max-w-sm animate-fadeIn">
           <div className="px-4 py-2 flex-1 text-white text-xs font-black uppercase tracking-widest text-center">
-            {selectedSongs.length} selecionadas
+            {selectedSongs.length} {t("selecionadas", "selected", "seleccionadas")}
           </div>
-          <button 
+          <button
             onClick={() => setShowDeleteModal(true)}
             className="px-6 py-3 bg-red-600 text-white rounded-xl font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-red-500 active:scale-95 transition-all shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]"
           >
-            <Trash2 size={16} /> Excluir
+            <Trash2 size={16} /> {t("Excluir", "Delete", "Eliminar")}
           </button>
         </div>
       )}
@@ -375,29 +365,29 @@ export default function Songs() {
               <div className="w-16 h-16 bg-red-100 text-red-600 border-2 border-black rounded-2xl flex items-center justify-center mb-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
                 <AlertTriangle size={32} />
               </div>
-              <h3 className="text-xl font-black uppercase tracking-tight text-black mb-2">Excluir {selectedSongs.length} músicas?</h3>
-              <p className="text-xs font-bold text-red-600/80 uppercase tracking-widest px-4">Esta ação é irreversível.</p>
+              <h3 className="text-xl font-black uppercase tracking-tight text-black mb-2">{t("Excluir", "Delete", "Eliminar")} {selectedSongs.length} {t("músicas?", "songs?", "canciones?")}</h3>
+              <p className="text-xs font-bold text-red-600/80 uppercase tracking-widest px-4">{t("Esta ação é irreversível.", "This cannot be undone.", "Esta acción es irreversible.")}</p>
             </div>
-            
+
             <div className="p-6 bg-white space-y-4">
               <p className="text-sm font-medium text-black/80 text-center">
-                Ao confirmar, estas músicas serão apagadas da sua biblioteca e <strong>removidas de todos os repertórios</strong> que você ou sua banda criaram.
+                {t("Ao confirmar, estas músicas serão apagadas da sua biblioteca e", "These songs will be deleted from your library and", "Estas canciones se borrarán de tu biblioteca y")} <strong>{t("removidas de todos os repertórios", "removed from every setlist", "se quitarán de todos los repertorios")}</strong> {t("que você ou sua banda criaram.", "you or your band created.", "que tú o tu banda hayan creado.")}
               </p>
-              
+
               <div className="flex gap-3 pt-4">
-                <button 
+                <button
                   onClick={() => setShowDeleteModal(false)}
                   disabled={isDeleting}
                   className="flex-1 py-4 bg-gray-100 text-black border-2 border-black rounded-xl font-black text-xs uppercase tracking-widest active:scale-95 transition-all disabled:opacity-50"
                 >
-                  Cancelar
+                  {t("Cancelar", "Cancel", "Cancelar")}
                 </button>
-                <button 
+                <button
                   onClick={executeBulkDelete}
                   disabled={isDeleting}
                   className="flex-1 py-4 bg-red-600 text-white border-2 border-black rounded-xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50"
                 >
-                  {isDeleting ? <Loader2 size={16} className="animate-spin" /> : "Sim, Excluir"}
+                  {isDeleting ? <Loader2 size={16} className="animate-spin" /> : t("Sim, Excluir", "Yes, delete", "Sí, eliminar")}
                 </button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import {t} from '../src/lib/locale.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,7 +71,7 @@ test('failed song insert preserves draft and does not navigate', async () => {
   const source=fs.readFileSync(new URL('../src/pages/SongEdit.jsx',import.meta.url),'utf8');
   const body=source.split('const handleSave = async () => {')[1].split('  const handleDelete')[0].replace(/};\s*$/,'');
   let navigated=false,removed=false;
-  const ctx=vm.createContext({isOnline:true,plan:'base',setSaving(){},durationMin:'0',durationSec:'0',title:'Test',artist:'',lyrics:'draft',user:{id:'A',email:'a@example.invalid'},isNew:true,
+  const ctx=vm.createContext({t,isOnline:true,plan:'base',setSaving(){},durationMin:'0',durationSec:'0',title:'Test',artist:'',lyrics:'draft',user:{id:'A',email:'a@example.invalid'},isNew:true,
     supabase:{from:()=>({insert:()=>({select:()=>({single:async()=>({error:{message:'denied'}})})})})},
     requireResult,userCache:{removeItem(){removed=true;}},invalidateContent(){},alert(){},navigate(){navigated=true;}});
   await vm.runInContext('(async()=>{'+body+'})()',ctx);
@@ -83,7 +84,7 @@ test('zero or overlapping timecodes fall back to linear playback', () => {
 });
 const subscription=(status='active',price=PRICES.pro)=>({id:'sub',customer:'cus',status,metadata:{user_id:'A'},items:{data:[{price:{id:price},current_period_end:1900000000}]},latest_invoice:{status:'paid'}});
 test('billing maps actual Price IDs, including discounted and trial subscriptions', () => {
-  assert.equal(subscriptionPlan(subscription('active',PRICES.base)),'base');
+  assert.equal(subscriptionPlan(subscription('active',PRICES.base)),'pro');
   assert.equal(subscriptionPlan({...subscription(),amount_total:0}),'pro');
   assert.equal(subscriptionPlan({...subscription('trialing'),latest_invoice:null}),'pro');
   for (const state of ['canceled','unpaid','past_due','incomplete','paused']) assert.equal(subscriptionPlan(subscription(state)),'free');

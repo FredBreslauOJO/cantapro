@@ -1,9 +1,10 @@
+import {t} from '../lib/locale.js';
 import { supportsOfflineStore, readOfflineDocument, persistOfflineDocument } from './offlineStore.js';
 const PREFIX = 'canta:v2:';
 let activeUser = null;
 export function activateUserCache(userId) { activeUser = userId || null; }
 export function cacheKey(userId, key) {
-  if (!userId) throw new Error('Uma conta é necessária para acessar dados locais.');
+  if (!userId) throw new Error(t("Uma conta é necessária para acessar dados locais.", "Sign in to access local data.", "Inicia sesión para acceder a los datos locales."));
   return `${PREFIX}${encodeURIComponent(userId)}:${key}`;
 }
 export const userCache = {

@@ -155,7 +155,7 @@ export const AuthProvider = ({ children }) => {
     finishLocalSignOut();
   };
   return <AuthContext.Provider value={{ user, profile, subscription, isAuthenticated: !!user,
-    plan: subscription?.plan_type || 'free', isLoadingAuth: loading || !localReady, isOnline: isOnline && canSync, canSync: isOnline && canSync, contentVersion, syncStatus, syncMessage, isRecovery,
+    plan: ['base','pro'].includes(subscription?.plan_type) && ['active','trialing'].includes(subscription?.status) ? 'pro' : 'free', isLoadingAuth: loading || !localReady, isOnline: isOnline && canSync, canSync: isOnline && canSync, contentVersion, syncStatus, syncMessage, isRecovery,
     finishRecovery: () => setIsRecovery(false), refreshUserData, logout }}>{children}</AuthContext.Provider>;
 };
 export const useAuth = () => useContext(AuthContext);

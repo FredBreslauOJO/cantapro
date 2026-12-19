@@ -1,3 +1,4 @@
+import {t, locale} from '../lib/locale.js';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 
 const styles = StyleSheet.create({
@@ -66,7 +67,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
   },
   songArtist: {
-    fontSize: 6, 
+    fontSize: 6,
     color: '#888888',
     textTransform: 'uppercase',
     fontFamily: 'Helvetica-Bold',
@@ -74,7 +75,7 @@ const styles = StyleSheet.create({
   },
   dividerItem: {
     width: '100%',
-    marginBottom: 10, // Margem reduzida 
+    marginBottom: 10, // Margem reduzida
     paddingBottom: 4,
     justifyContent: 'center',
   },
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   logoAccentText: {
     fontSize: 11,
     fontFamily: 'Helvetica-Bold',
-    color: '#777777', 
+    color: '#777777',
   }
 });
 
@@ -156,8 +157,8 @@ export const SetlistPdfDocument = ({ eventName, bandName, date, orderedItems }) 
   });
 
   // Limites otimizados para encaixar perfeitamente sem gerar páginas extras
-  const LIMIT_PAGE_1 = 16; 
-  const LIMIT_PAGE_2 = 20; 
+  const LIMIT_PAGE_1 = 16;
+  const LIMIT_PAGE_2 = 20;
 
   const chunksPages = [];
   let index = 0;
@@ -165,13 +166,13 @@ export const SetlistPdfDocument = ({ eventName, bandName, date, orderedItems }) 
 
   while (index < itemsWithNumbers.length) {
     const limit = isFirstPage ? LIMIT_PAGE_1 : LIMIT_PAGE_2;
-    
+
     const leftCol = itemsWithNumbers.slice(index, index + limit);
     index += leftCol.length;
-    
+
     const rightCol = itemsWithNumbers.slice(index, index + limit);
     index += rightCol.length;
-    
+
     chunksPages.push({ left: leftCol, right: rightCol, isFirstPage });
     isFirstPage = false;
   }
@@ -187,7 +188,7 @@ export const SetlistPdfDocument = ({ eventName, bandName, date, orderedItems }) 
       }
 
       const song = item.songs;
-      const title = song ? song.title : "Música Deletada";
+      const title = song ? song.title : t("Música Deletada", "Deleted song", "Canción eliminada");
       const artist = song ? song.artist : "";
 
       return (
@@ -206,21 +207,21 @@ export const SetlistPdfDocument = ({ eventName, bandName, date, orderedItems }) 
     <Document>
       {chunksPages.map((pageData, pageIdx) => (
         <Page key={pageIdx} size="A4" style={styles.page}>
-          
+
           {pageData.isFirstPage ? (
             <View style={styles.header}>
-              <Text style={styles.eventName}>{eventName || "MEU REPERTÓRIO"}</Text>
+              <Text style={styles.eventName}>{eventName || t("MEU REPERTÓRIO", "MY SETLIST", "MI REPERTORIO")}</Text>
               <View style={styles.bandDateRow}>
-                <Text style={styles.subtitle}>{bandName || "Banda / Artista"}</Text>
+                <Text style={styles.subtitle}>{bandName || t("Banda / Artista", "Band / Artist", "Banda / Artista")}</Text>
                 <Text style={styles.subtitle}>
-                  {date ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR') : ""}
+                  {date ? new Date(date + 'T12:00:00').toLocaleDateString(locale) : ""}
                 </Text>
               </View>
             </View>
           ) : (
             <View style={[styles.header, { marginBottom: 15, paddingBottom: 4, borderBottomWidth: 2 }]}>
               <Text style={[styles.subtitle, { fontSize: 10, color: '#999999' }]}>
-                {eventName || "REPERTÓRIO"} · PÁGINA {pageIdx + 1}
+                {eventName || t("REPERTÓRIO", "SETLIST", "REPERTORIO")} {t("· PÁGINA", "· PAGE", "· PÁGINA")} {pageIdx + 1}
               </Text>
             </View>
           )}
@@ -239,10 +240,10 @@ export const SetlistPdfDocument = ({ eventName, bandName, date, orderedItems }) 
             <View style={styles.footerLeft}>
               <Text style={styles.pageNumber}>{pageIdx + 1} / {chunksPages.length}</Text>
               <Text style={styles.footerPromoText}>
-                Criado com <Text style={styles.footerPromoTextBold}>CANTA.PRO</Text> — Organize repertórios em um só lugar. Acesse <Text style={styles.footerPromoTextBold}>www.canta.pro</Text>
+                {t("Criado com", "Made with", "Creado con")} <Text style={styles.footerPromoTextBold}>CANTA.PRO</Text> {t("— Organize repertórios em um só lugar. Acesse", "— Keep your setlists together. Visit", "— Organiza tus repertorios. Visita")} <Text style={styles.footerPromoTextBold}>www.canta.pro</Text>
               </Text>
             </View>
-            
+
             <View style={styles.logoContainer}>
               <Text style={styles.logoMainText}>CANTA</Text>
               <Text style={styles.logoAccentText}>.PRO</Text>

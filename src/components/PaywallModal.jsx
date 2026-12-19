@@ -1,89 +1,27 @@
-import { useState } from 'react';
-import { openBilling } from '../lib/billing';
-import { X, Check, Zap, Crown } from 'lucide-react';
+import {useState} from 'react';
+import {X} from 'lucide-react';
+import {openBilling} from '../lib/billing';
+import {lang,t} from '../lib/locale.js';
 
-export default function PaywallModal({ isOpen, onClose }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const checkout = async (plan) => {
-    if (busy) return;
-    setBusy(true); setError('');
-    try { await openBilling('checkout', { plan }); } catch (err) { setError(err.message); setBusy(false); }
-  };
-  if (!isOpen) return null;
-
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fadeIn select-none bg-black/80 backdrop-blur-sm" onClick={onClose}>
-      <div 
-        className="w-full max-w-4xl bg-white rounded-3xl overflow-hidden flex flex-col md:flex-row shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] border-4 border-black relative max-h-[90vh] overflow-y-auto" 
-        onClick={e => e.stopPropagation()}
-      >
-        <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 p-2 bg-black/5 rounded-full hover:bg-black/10 transition-colors z-10 text-black">
-          <X size={20} />
-        </button>
-
-        {error && <p role="alert" className="absolute top-12 left-4 right-4 bg-red-100 p-3 text-black">{error}</p>}
-        {/* Lado Esquerdo - Plano Base */}
-        <div className="flex-1 p-8 md:p-12 border-b-4 md:border-b-0 md:border-r-4 border-black bg-white flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full text-xs font-black uppercase tracking-widest text-black mb-6 border border-black/10">
-              <Zap size={14} /> Plano Base
-            </div>
-            
-            <div className="mb-8">
-              <span className="text-5xl font-black tracking-tighter text-black">R$4,99</span>
-              <span className="text-sm font-bold text-black/40 uppercase tracking-widest ml-2">/mês</span>
-            </div>
-
-            <ul className="space-y-4 mb-8">
-              <li className="flex items-start gap-3 text-sm font-bold text-black"><Check size={18} className="text-black shrink-0 mt-0.5" /> Busca de Letras na Web (Importação)</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black/80"><Check size={18} className="text-black shrink-0 mt-0.5" /> Músicas e Letras Ilimitadas</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black/80"><Check size={18} className="text-black shrink-0 mt-0.5" /> Repertórios Ilimitados</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black/80"><Check size={18} className="text-black shrink-0 mt-0.5" /> Compartilhamento e Edição Colab na Banda</li>
-            </ul>
-          </div>
-
-          <button 
-            disabled={busy} onClick={() => checkout('base')}
-            className="w-full py-5 bg-black text-white rounded-xl font-black uppercase tracking-widest text-sm flex items-center justify-center hover:opacity-80 active:scale-95 transition-all text-center"
-          >
-            Assinar Base
-          </button>
-        </div>
-
-        {/* Lado Direito - Plano Pro (Destaque) */}
-        <div className="flex-1 p-8 md:p-12 bg-yellow-400 flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-black rounded-full text-xs font-black uppercase tracking-widest text-white mb-6 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]">
-              <Crown size={14} className="text-yellow-400" /> Plano Pro
-            </div>
-            
-            <div className="mb-8">
-              <span className="text-5xl font-black tracking-tighter text-black">R$7,99</span>
-              <span className="text-sm font-bold text-black/60 uppercase tracking-widest ml-2">/mês</span>
-            </div>
-
-            <p className="text-xs font-black uppercase tracking-widest text-black/60 mb-4">Tudo do Base, MAIS:</p>
-
-            <ul className="space-y-4 mb-8">
-              
-              <li className="flex items-start gap-3 text-sm font-bold text-black"><Check size={18} className="text-black shrink-0 mt-0.5" /> Preparação de Letras e Shows para Leitura Offline</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black"><Check size={18} className="text-black shrink-0 mt-0.5" /> Separadores e Notas de Palco</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black"><Check size={18} className="text-black shrink-0 mt-0.5" /> Editor de Timecode (Sincronia Automática)</li>
-              <li className="flex items-start gap-3 text-sm font-bold text-black"><Check size={18} className="text-black shrink-0 mt-0.5" /> Geração de Repertório em PDF (Impressão)</li>
-            </ul>
-          </div>
-
-          <button 
-            disabled={busy} onClick={() => checkout('pro')}
-            className="w-full py-5 bg-white border-2 border-black text-black rounded-xl font-black uppercase tracking-widest text-sm flex items-center justify-center hover:bg-gray-50 active:scale-95 transition-all shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-center"
-          >
-            Assinar Pro
-          </button>
-        </div>
-
-      </div>
-    </div>
-  );
+export default function PaywallModal({isOpen,onClose}){
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ async function checkout(){
+  if(busy)return;
+  setBusy(true);setError('');
+  try{await openBilling('checkout',{plan:'monthly',lang})}
+  catch(err){setError(err.message);setBusy(false)}
+ }
+ if(!isOpen)return null;
+ return <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80" onClick={onClose}>
+ <section role="dialog" aria-modal="true" aria-labelledby="offer" className="p-7 bg-yellow-400 text-black max-w-md border-4 border-black rounded-3xl shadow-[6px_6px_white] max-h-[90vh] overflow-auto" onClick={e=>e.stopPropagation()}>
+ <button className="float-right" aria-label={t('Fechar','Close','Cerrar')} onClick={onClose}><X/></button>
+ <h2 id="offer" className="font-black text-3xl tracking-tight">CANTA.PRO</h2>
+ <p className="my-4">{t('No Free você tem 5 downloads online por conta, sem renovação, até 10 letras e 1 repertório próprio. Exclua o atual para criar outro. Convites recebidos ficam de fora da conta.','Free includes 5 lifetime online downloads, up to 10 lyrics and one setlist of your own. Delete it to create another. Invites don’t count.','Free incluye 5 descargas en total, hasta 10 letras y un repertorio propio. Elimínalo para crear otro. Las invitaciones no cuentan.')}</p>
+ <p className="font-bold">{t('No Pro, baixe quantas letras quiser e monte um repertório para cada show.','With Pro, download unlimited lyrics and build a setlist for every gig.','Con Pro, descarga letras sin límite y crea un repertorio para cada show.')}</p>
+ <p className="text-3xl my-4 font-black">R$ 5,99{t('/mês','/month','/mes')}</p>
+ <p className="text-xs mb-4">{t('Renovação automática. Cancele quando quiser.','Renews automatically. Cancel anytime.','Renovación automática. Cancela cuando quieras.')}</p>
+ {error&&<p role="alert">{error}</p>}
+ <button disabled={busy} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy?'…':t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
+ </section></div>
 }

@@ -1,3 +1,4 @@
+import {t} from './lib/locale.js';
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
@@ -12,7 +13,7 @@ const updateSW = registerSW({
   immediate: true,
   onOfflineReady() { setPwaState({ ready: true, error: '' }) },
   onNeedRefresh() { setPwaState({ update: true }) },
-  onRegisterError() { setPwaState({ error: 'A instalação offline do aplicativo não foi concluída.' }) },
+  onRegisterError() { setPwaState({ error: t("A instalação offline do aplicativo não foi concluída.", "Offline installation incomplete.", "Instalación sin conexión incompleta.") }) },
 })
 setPwaUpdater(updateSW)
 if ('serviceWorker' in navigator && 'caches' in window) {

@@ -1,3 +1,4 @@
+import {t} from '../lib/locale.js';
 import { requireResult } from '../lib/data';
 import { userCache, readCache, invalidateContent } from '../lib/userCache';
 import { getOfflineSnapshot } from '../lib/offline';
@@ -31,7 +32,7 @@ export default function SongEdit() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
-  
+
   const [toast, setToast] = useState({ show: false, message: "" });
   const showToast = (message) => {
     setToast({ show: true, message });
@@ -73,7 +74,7 @@ export default function SongEdit() {
         setDurationMin(String(Math.floor(totalSec / 60)));
         setDurationSec(String(totalSec % 60));
         setLyrics(parsed.lyrics_text || "");
-        setLoading(false); 
+        setLoading(false);
         return;
       } catch (e) {
         console.error(e);
@@ -84,7 +85,7 @@ export default function SongEdit() {
 
     if (!isOnline) {
       setLoading(false);
-      return; 
+      return;
     }
 
     try {
@@ -96,11 +97,11 @@ export default function SongEdit() {
         setDurationMin(String(Math.floor(totalSec / 60)));
         setDurationSec(String(totalSec % 60));
         setLyrics(data.lyrics_text || "");
-        
+
         userCache.setItem(user?.id, `canta_song_single_${id}`, JSON.stringify(data));
       }
     } catch {
-      console.error("Offline: Usando a cópia local desta música.");
+      console.error(t("Offline: Usando a cópia local desta música.", "Offline. Using your saved copy.", "Sin conexión. Usando la copia local."));
     } finally {
       setLoading(false);
     }
@@ -110,12 +111,12 @@ export default function SongEdit() {
     if (!isOnline) return;
     setSaving(true);
     const totalSec = (parseInt(durationMin) || 0) * 60 + (parseInt(durationSec) || 0);
-    const songData = { 
-      title, 
-      artist, 
-      duration_seconds: totalSec, 
+    const songData = {
+      title,
+      artist,
+      duration_seconds: totalSec,
       lyrics_text: lyrics,
-      ...(isNew ? { owner_id: user.id, created_by: user.email } : {}) 
+      ...(isNew ? { owner_id: user.id, created_by: user.email } : {})
     };
 
     try {
@@ -136,7 +137,7 @@ export default function SongEdit() {
         setEditing(false);
       }
     } catch (err) {
-      alert("Erro ao salvar letra: " + err.message);
+      alert(t("Erro ao salvar letra: ", "Could not save lyrics: ", "Error al guardar la letra: ") + err.message);
     } finally {
       setSaving(false);
     }
@@ -144,7 +145,7 @@ export default function SongEdit() {
 
   const handleDelete = async () => {
     if (!isOnline) return;
-    if (!window.confirm("Remover esta música?")) return;
+    if (!window.confirm(t("Remover esta música?", "Remove this song?", "¿Eliminar esta canción?"))) return;
     try {
       await requireResult(supabase.from('songs').delete().eq('id', id).select('id').single());
       invalidateContent(user.id, [id], { deletedSongIds: [id] });
@@ -162,31 +163,28 @@ export default function SongEdit() {
     a.download = `${title}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("LETRA BAIXADA COM SUCESSO!");
+    showToast(t("LETRA BAIXADA COM SUCESSO!", "LYRICS DOWNLOADED!", "¡LETRA DESCARGADA!"));
   };
 
   const goToTimecode = () => {
     if (!isOnline) return;
-    if (plan !== 'pro') {
-      setIsPaywallOpen(true);
-      return;
-    }
+
     navigate(`/songs/${id}/timecode`);
   };
 
   // Keep new drafts when navigating back.
   const handleBack = () => {
-    if (editing && !isNew && !window.confirm('Sair sem salvar as alterações?')) return;
+    if (editing && !isNew && !window.confirm(t("Sair sem salvar as alterações?", "Leave without saving?", "¿Salir sin guardar?"))) return;
     navigate("/songs");
   };
 
   if (loading) {
-    return <LoadingScreen message="Abrindo letra da música..." />;
+    return <LoadingScreen message={t("Abrindo letra da música...", "Opening lyrics…", "Abriendo letra…")} />;
   }
 
   return (
     <div className="py-4 max-w-2xl mx-auto px-4 relative font-sans select-none text-black">
-      
+
       {toast.show && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] border-4 border-black font-black uppercase tracking-widest text-sm text-center bg-green-400 text-black animate-fadeIn">
           {toast.message}
@@ -194,19 +192,19 @@ export default function SongEdit() {
       )}
 
       <div className="flex items-center justify-between mb-4">
-        <button aria-label="Voltar" onClick={handleBack} className="w-12 h-12 flex items-center justify-center -ml-3 text-foreground hover:opacity-60 active:opacity-40 transition-opacity">
+        <button aria-label={t("Voltar", "Back", "Volver")} onClick={handleBack} className="w-12 h-12 flex items-center justify-center -ml-3 text-foreground hover:opacity-60 active:opacity-40 transition-opacity">
           <ArrowLeft size={22} className="pointer-events-none" />
         </button>
         <div className="flex items-center gap-3">
           {!isNew && (
             <>
-              <button aria-label={editing ? 'Salvar alterações' : 'Editar letra'} 
-                onClick={editing ? handleSave : () => setEditing(true)} 
+              <button aria-label={editing ? t("Salvar alterações", "Save changes", "Guardar cambios") : t("Editar letra", "Edit lyrics", "Editar letra")}
+                onClick={editing ? handleSave : () => setEditing(true)}
                 disabled={saving || (editing && !title) || !isOnline}
                 className={`w-11 h-11 flex items-center justify-center rounded-xl transition-all active:scale-95 border border-black/10 shadow-sm
                   ${!isOnline ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-gray-100 text-black hover:opacity-80"}
                 `}
-                title={!isOnline ? "Apenas leitura" : "Editar Letra"}
+                title={!isOnline ? t("Apenas leitura", "Read only", "Solo lectura") : t("Editar Letra", "Edit lyrics", "Editar letra")}
               >
                 {saving ? (
                   <div className="w-5 h-5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
@@ -216,9 +214,9 @@ export default function SongEdit() {
                   <Pencil size={20} className="pointer-events-none" />
                 )}
               </button>
-              
-              <button aria-label="Editar timecodes" 
-                onClick={goToTimecode} 
+
+              <button aria-label={t("Editar timecodes", "Edit timings", "Editar tiempos")}
+                onClick={goToTimecode}
                 disabled={!isOnline}
                 className={`w-11 h-11 flex items-center justify-center rounded-xl transition-opacity active:scale-95 border
                   ${!isOnline ? "bg-gray-200 border-gray-300 text-gray-400 cursor-not-allowed" : "bg-yellow-100 border-yellow-200 text-yellow-700 hover:opacity-80"}
@@ -226,13 +224,13 @@ export default function SongEdit() {
               >
                 <Clock size={20} className="pointer-events-none" />
               </button>
-              
-              <button aria-label="Baixar letra" onClick={handleDownload} className="w-11 h-11 flex items-center justify-center bg-gray-100 text-black rounded-xl hover:opacity-80 transition-opacity active:scale-95 border border-black/10">
+
+              <button aria-label={t("Baixar letra", "Download lyrics", "Descargar letra")} onClick={handleDownload} className="w-11 h-11 flex items-center justify-center bg-gray-100 text-black rounded-xl hover:opacity-80 transition-opacity active:scale-95 border border-black/10">
                 <Download size={20} className="pointer-events-none" />
               </button>
-              
-              <button aria-label="Excluir" 
-                onClick={handleDelete} 
+
+              <button aria-label={t("Excluir", "Delete", "Eliminar")}
+                onClick={handleDelete}
                 disabled={!isOnline}
                 className={`w-11 h-11 flex items-center justify-center rounded-xl transition-opacity active:scale-95
                   ${!isOnline ? "text-gray-300 cursor-not-allowed" : "hover:bg-red-50 text-red-400"}
@@ -250,16 +248,16 @@ export default function SongEdit() {
           <div className="space-y-2">
             <input
               type="text" value={title} onChange={e => setTitle(e.target.value)}
-              placeholder="TÍTULO DA MÚSICA"
+              placeholder={t("TÍTULO DA MÚSICA", "SONG TITLE", "TÍTULO DE LA CANCIÓN")}
               className="w-full text-xl font-black uppercase tracking-tight bg-transparent border-b-4 border-black py-1 outline-none placeholder-black/20"
             />
             <input
               type="text" value={artist} onChange={e => setArtist(e.target.value)}
-              placeholder="NOME DO ARTISTA"
+              placeholder={t("NOME DO ARTISTA", "ARTIST NAME", "NOMBRE DEL ARTISTA")}
               className="w-full text-sm font-bold uppercase tracking-widest bg-transparent border-b-2 border-black/30 py-1 outline-none placeholder-black/20 focus:border-black"
             />
             <div className="flex items-center gap-2 pt-1">
-              <span className="text-xs font-bold uppercase tracking-widest text-black/40">Duração:</span>
+              <span className="text-xs font-bold uppercase tracking-widest text-black/40">{t("Duração:", "Duration:", "Duración:")}</span>
               <input
                 type="number" min="0" max="59" value={durationMin} onChange={e => setDurationMin(e.target.value)}
                 className="w-14 text-sm font-bold text-center border-2 border-black/20 rounded-lg py-1 outline-none focus:border-black"
@@ -269,7 +267,7 @@ export default function SongEdit() {
                 type="number" min="0" max="59" value={durationSec} onChange={e => setDurationSec(e.target.value)}
                 className="w-14 text-sm font-bold text-center border-2 border-black/20 rounded-lg py-1 outline-none focus:border-black"
               />
-              <span className="text-xs font-bold uppercase tracking-widest text-black/40">seg</span>
+              <span className="text-xs font-bold uppercase tracking-widest text-black/40">{t("seg", "sec", "s")}</span>
             </div>
           </div>
         ) : (
@@ -278,7 +276,7 @@ export default function SongEdit() {
             <p className="text-sm font-bold uppercase tracking-widest text-black/50">{artist}</p>
             {((parseInt(durationMin) || 0) + (parseInt(durationSec) || 0)) > 0 && (
               <p className="text-xs font-bold uppercase tracking-widest text-black/40 mt-2">
-                Duração: {durationMin}:{durationSec.padStart(2, "0")}
+                {t("Duração:", "Duration:", "Duración:")} {durationMin}:{durationSec.padStart(2, "0")}
               </p>
             )}
           </div>
@@ -289,15 +287,15 @@ export default function SongEdit() {
         {editing ? (
           <textarea
             value={lyrics} onChange={e => setLyrics(e.target.value)}
-            placeholder="DIGITE OU COLE A LETRA AQUI"
+            placeholder={t("DIGITE OU COLE A LETRA AQUI", "TYPE OR PASTE LYRICS HERE", "ESCRIBE O PEGA LA LETRA AQUÍ")}
             rows={18}
             className="w-full bg-transparent p-6 text-sm leading-8 outline-none resize-none placeholder-black/20 font-mono font-bold text-black"
             style={{ lineHeight: "32px" }}
           />
         ) : (
           <div className="p-6">
-            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-black/30 mb-3">LETRA</p>
-            <pre className="text-sm whitespace-pre-wrap font-sans font-bold leading-8 text-black break-words overflow-hidden max-w-full">{lyrics || "Nenhuma letra adicionada."}</pre>
+            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-black/30 mb-3">{t("LETRA", "LYRICS", "LETRA")}</p>
+            <pre className="text-sm whitespace-pre-wrap font-sans font-bold leading-8 text-black break-words overflow-hidden max-w-full">{lyrics || t("Nenhuma letra adicionada.", "No lyrics yet.", "Aún no hay letra.")}</pre>
           </div>
         )}
       </div>
@@ -308,10 +306,10 @@ export default function SongEdit() {
           disabled={saving || !title || !isOnline}
           className="mt-5 w-full py-4 bg-black text-white text-xs font-black uppercase tracking-widest rounded-2xl hover:opacity-80 transition-opacity disabled:opacity-40 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]"
         >
-          {saving ? "Salvando..." : isNew ? "Criar Música" : "Salvar Alterações"}
+          {saving ? t("Salvando...", "Saving…", "Guardando…") : isNew ? t("Criar Música", "Create song", "Crear canción") : t("Salvar Alterações", "Save changes", "Guardar cambios")}
         </button>
       )}
-      
+
       <PaywallModal isOpen={isPaywallOpen} onClose={() => setIsPaywallOpen(false)} currentPlan={plan} />
     </div>
   );

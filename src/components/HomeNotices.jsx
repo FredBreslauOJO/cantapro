@@ -1,3 +1,4 @@
+import {t} from '../lib/locale.js';
 import { useState } from 'react';
 
 // ============================================================================
@@ -12,32 +13,32 @@ const FIXED_ALERT = null;
 // 2. DICAS ROTATIVAS (Sorteada caso o FIXED_ALERT seja null)
 const DICAS_ROTATIVAS = [
   {
-    title: "ALTO CONTRASTE",
-    text: "O visual do CANTA.PRO foi desenhado especificamente para ambientes escuros. O fundo preto economiza bateria do seu tablet no palco e não ofusca a sua visão."
+    title: t("ALTO CONTRASTE", "HIGH CONTRAST", "ALTO CONTRASTE"),
+    text: t("O fundo escuro reduz o brilho no palco.", "A dark background cuts glare on stage.", "El fondo oscuro reduce el brillo en el escenario.")
   },
   {
-    title: "IMPRESSÃO DE REPERTÓRIOS",
-    text: "Entre na edição do seu repertório e clique no ícone da impressora. O app gera um PDF lindo e formatado, prontinho para compartilhar ou imprimir. Perfeito para ler no palco!"
+    title: t("IMPRESSÃO DE REPERTÓRIOS", "PRINT YOUR SETLIST", "IMPRIME TU REPERTORIO"),
+    text: t("Toque na impressora no editor para compartilhar ou imprimir um PDF.", "Tap the printer in the setlist editor to share or print a PDF.", "Toca la impresora en el editor para compartir o imprimir un PDF.")
   },
   {
-    title: "IMPORTAÇÃO INTELIGENTE",
-    text: "Na busca de letras na Web, você pode escolher baixar a música com 'Timecode' (sincronizada para rolar sozinha) ou 'Plain' (texto tradicional para você editar do seu jeito)."
+    title: t("IMPORTAÇÃO INTELIGENTE", "IMPORT LYRICS", "IMPORTA LETRAS"),
+    text: t("Busque online e escolha entre letra sincronizada e texto simples.", "Search online and choose synced lyrics or plain text you can edit.", "Busca en línea y elige letras sincronizadas o texto editable.")
   },
   {
-    title: "COMPARTILHE NO WHATSAPP",
-    text: "Na edição do repertório, clique no ícone de compartilhar. O app cria uma mensagem pronta com o link do show. É só colar no grupo do WhatsApp da banda e todos entram na mesma hora!"
+    title: t("COMPARTILHE NO WHATSAPP", "SHARE VIA WHATSAPP", "COMPARTE POR WHATSAPP"),
+    text: t("Toque em compartilhar e cole o convite no grupo da banda.", "Tap Share in the setlist editor and paste the invite into your band chat.", "Toca Compartir en el editor y pega la invitación en el chat de la banda.")
   },
   {
-    title: "SINTONIA FINA DA BANDA",
-    text: "Chega de perder o papel do repertório. Organize sua banda para não perder nenhum detalhe. O repertório fica na nuvem e todo mundo tem acesso à ordem das músicas em tempo real."
+    title: t("SINTONIA FINA DA BANDA", "STAY IN SYNC", "TODOS A UNA"),
+    text: t("Salve o repertório online para a banda acompanhar as mudanças.", "Save the running order online so the whole band can follow changes.", "Guarda el orden en línea para que toda la banda vea los cambios.")
   },
   {
-    title: "DIVISORES E NOTAS DE PALCO",
-    text: "Sabia que você pode criar divisores entre as músicas? Use-os para organizar pausas, troca de afinação ou lembrar o momento de falar com o público. Tudo sem sair do flow do show."
+    title: t("DIVISORES E NOTAS DE PALCO", "DIVIDERS AND STAGE NOTES", "SEPARADORES Y NOTAS"),
+    text: t("Marque pausas, trocas de afinação e momentos de falar com o público.", "Mark breaks, tuning changes or a moment to talk to the crowd.", "Marca pausas, cambios de afinación o momentos para hablar con el público.")
   },
   {
-    title: "MODO PERFORMANCE PRO",
-    text: "Assinantes do plano Pro podem sincronizar o tempo das letras com a música (Timecode). A letra rola sozinha e você não precisa tocar na tela enquanto toca seu instrumento."
+    title: t("MODO PERFORMANCE", "PERFORMANCE MODE", "MODO ESCENARIO"),
+    text: t("Use o timecode para sincronizar as letras. Assim, você toca sem precisar mexer na tela.", "Sync the lyrics and play hands-free.", "Sincroniza la letra y toca con las manos libres.")
   }
 ];
 // ============================================================================
