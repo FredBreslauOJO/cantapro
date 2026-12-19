@@ -1,4 +1,8 @@
 import {matchesOffer,regionalOffer} from './region.js';
+function priceLookupFailure(error, fallback) {
+  const reason={401:'Credential unavailable',403:'Catalogue unavailable',404:'Catalogue mismatch'}[error.statusCode];
+  throw Error(reason || fallback);
+}
 let checkedUntil=0, pending;
 export async function verifyBilling(stripe, prices) {
  if(Date.now()<checkedUntil) return;
@@ -6,7 +10,7 @@ export async function verifyBilling(stripe, prices) {
    if(!process.env.STRIPE_WEBHOOK_SECRET) throw Error('Webhook configuration');
    if(!prices.monthly || !prices.international) throw Error('Price configuration');
    const [domestic,international]=await Promise.all([
-     stripe.prices.retrieve(prices.monthly).catch(()=>{throw Error('Domestic price')}),stripe.prices.retrieve(prices.international).catch(()=>{throw Error('International price')}),
+     stripe.prices.retrieve(prices.monthly).catch(e=>priceLookupFailure(e,'Domestic price')),stripe.prices.retrieve(prices.international).catch(e=>priceLookupFailure(e,'International price')),
    ]);
    if(process.env.VERCEL_ENV==='production' && (!domestic.livemode || !international.livemode)) throw Error('Regional price mismatch');
    if(!matchesOffer(domestic,regionalOffer('BR')) || !matchesOffer(international,regionalOffer('US')) ||
