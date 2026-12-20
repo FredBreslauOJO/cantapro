@@ -1,3 +1,4 @@
+import {partnerRequest,remember} from '../lib/referral'
 import {useOffer} from '../lib/useOffer';
 import {useState} from 'react';
 import {X} from 'lucide-react';
@@ -6,6 +7,7 @@ import {lang,t} from '../lib/locale.js';
 
 export default function PaywallModal({isOpen,onClose,preview=false}){
  const {price,cents,reload,available}=useOffer(isOpen?"/api/offer":null,lang);
+ const [code,setCode]=useState('')
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  async function checkout(){
@@ -13,7 +15,12 @@ export default function PaywallModal({isOpen,onClose,preview=false}){
   if(!cents||!available){reload();return;}
   if(preview){onClose();return;}
   setBusy(true);setError('');
-  try{await openBilling('checkout',{plan:'monthly',lang,cents})}
+  try{
+    if(code.trim()||localStorage.cpRef){
+      await partnerRequest('link',{code:code.trim()||localStorage.cpRef})
+      remember('');setCode('')
+    }
+    await openBilling('checkout',{plan:'monthly',lang,cents})}
   catch(err){if(err.code==='OFFER_CHANGED')reload();setError(err.message);setBusy(false)}
  }
  if(!isOpen)return null;
@@ -27,6 +34,8 @@ export default function PaywallModal({isOpen,onClose,preview=false}){
  <p className="text-xs mb-2">{t('Quando disponível, escolha sua moeda no checkout. O valor convertido pode variar com o câmbio.', 'Choose your currency at checkout where available. The converted amount may vary with exchange rates.', 'Elige tu moneda al pagar cuando esté disponible. El importe convertido puede variar con el tipo de cambio.')}</p>
  <p className="text-xs mb-4">{t('Renovação automática. Cancele quando quiser.','Renews automatically. Cancel anytime.','Renovación automática. Cancela cuando quieras.')}</p>
  {cents!==null&&!available&&<p role="status">{t("Assinaturas temporariamente indisponíveis. O Free continua disponível.","Subscriptions are temporarily unavailable. You can still use Free.","Suscripciones temporalmente no disponibles. Puedes seguir usando Free.")}</p>}
+ {!preview&&<label className="block mb-3 text-xs font-bold">{t('Código de indicação (opcional, sem desconto)','Referral code (optional, no discount)','Código de invitación (opcional, sin descuento)')}
+ <input maxLength={32} className="block w-full p-2 rounded-lg mt-1 uppercase" value={code||localStorage.cpRef||''} onChange={e=>{remember('');setCode(e.target.value)}}/></label>}
  {error&&<p role="alert">{error}</p>}
  <button disabled={busy||cents===null} onClick={checkout} className="p-4 w-full bg-black text-white rounded-xl font-black">{busy||cents===null?'...':!cents||!available?t('Recarregar preço','Reload price','Recargar precio'):preview?t('Entrar para continuar','Sign in to continue','Inicia sesión para continuar'):t('Assinar Pro','Subscribe to Pro','Suscribirme a Pro')}</button>
  </section></div>

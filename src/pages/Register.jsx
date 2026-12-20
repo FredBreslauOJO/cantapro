@@ -1,3 +1,4 @@
+import {remember,normalize} from '../lib/referral'
 import {t} from '../lib/locale.js';
 import Language from '../components/Language';
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import { supabase, beginSignIn } from '../lib/supabase';
 import { Lock, Mail, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 export default function Register() {
+  const [refCode,setRefCode]=useState(localStorage.cpRef||'')
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -33,10 +35,13 @@ export default function Register() {
     setErrorMessage('');
 
     try {
+      if(refCode.trim()&&!normalize(refCode))throw Error('Código inválido')
+      remember(refCode)
       await beginSignIn();
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password: password,
+        options:{data:{cp_ref:normalize(refCode)}},
       });
 
       if (error) throw error;
@@ -136,6 +141,10 @@ export default function Register() {
                 </div>
               </div>
 
+              <label className="block text-xs font-bold">{t('Código de indicação (opcional)','Referral code (optional)','Código de invitación (opcional)')}
+                <input className="block border p-2 rounded-lg w-full uppercase" value={refCode} onChange={e=>setRefCode(e.target.value)} maxLength={32} autoComplete="off" />
+              </label>
+              {refCode.trim()&&!normalize(refCode)&&<p role="alert">Confira o código ou deixe em branco.</p>}
               <button
                 type="submit" disabled={isSubmitting}
                 className="w-full mt-3 py-3 sm:py-3.5 bg-yellow-400 text-black rounded-xl font-black uppercase tracking-widest text-[10px] sm:text-xs border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:bg-yellow-300 transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
