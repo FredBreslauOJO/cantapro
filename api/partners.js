@@ -20,7 +20,12 @@ export default async function handler(req,res){
  const fail=()=>res.status(400).end()
  try{
  if(admin&&action==='coupon'){
-   await prepareCoupon(clients().stripe,PRICES.monthly)
+   try{await prepareCoupon(clients().stripe,PRICES.monthly)}catch(error){
+     const status=Number(error.statusCode)||0
+     const reason=String(error.code||error.type||'configuration').replace(/[^a-zA-Z_]/g,'')
+     const param=String(error.param||'').replace(/[^a-zA-Z_]/g,'')
+     return res.json({ok:false,detail:[status,reason,param].join(' ')})
+   }
    return res.json({ok:true})
  }
  if(action==='link'){

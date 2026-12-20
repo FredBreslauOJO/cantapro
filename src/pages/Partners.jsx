@@ -55,7 +55,7 @@ export default function Partners(){
  <h2 className="text-xl font-bold">Painel administrativo</h2>
  <p>{data.partners.length} parceiros cadastrados • {data.partners.filter(p=>!p.approved_at).length} aguardando aprovação</p>
  {!data.partners.length&&<p>Nenhuma solicitação recebida. Os novos cadastros aparecerão aqui para sua aprovação.</p>}
- <button className="block underline" onClick={()=>send('coupon').then(()=>notify('Cupom de 12 meses validado no Stripe.')).catch(()=>notify('Falha ao validar cupom no Stripe.'))}>Preparar ou conferir cupom de 12 meses</button>
+ <button className="block underline" onClick={()=>send('coupon').then(result=>notify(result.ok?'Cupom de 12 meses validado no Stripe.':'Stripe • '+result.detail)).catch(()=>notify('Falha ao validar cupom no Stripe.'))}>Preparar ou conferir cupom de 12 meses</button>
  <button className="rounded-lg bg-black text-white px-4 py-2" onClick={()=>run('status')}>Atualizar lista</button>
  </section>}
  {error&&<p role="alert">Programa indisponível ou dados inválidos. Verifique antes de tentar novamente.</p>}
