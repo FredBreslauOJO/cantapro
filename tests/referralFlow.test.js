@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {PGlite} from '@electric-sql/pglite'
 import {processEvent} from '../api/webhook.js'
+import {cleanCode} from '../server/partnerReport.js'
 import {PRICES} from '../server/billing.js'
 
 test('approved referral through invoice events, repeats, free month and refund',async()=>{
@@ -14,8 +15,9 @@ test('approved referral through invoice events, repeats, free month and refund',
  for(const file of ['./schema.sql','../supabase/migrations/202612190002_partners.sql','../supabase/migrations/202612200001_preserve_history.sql'])await pg.exec(await readFile(new URL(file,import.meta.url),'utf8'))
  await pg.exec(`insert into auth.users(id) values ('${a}'),('${b}');
  set role service_role;
- insert into cp_partners(id,legal_name,email,pix,terms_version,terms_text,approved_at) values ('${a}','Example','a@test.invalid','pix','1','test',now());
- insert into cp_referrals(member,partner) select '${b}',id from cp_partners where approved_at is not null;`)
+ insert into cp_partners(id,code,legal_name,email,pix,terms_version,terms_text,approved_at) values ('${a}','mhmetal','Example','a@test.invalid','pix','1','test',now());
+ insert into cp_referrals(member,partner) select '${b}',id from cp_partners where approved_at is not null and code='${cleanCode('MHMetal')}';`)
+ await assert.rejects(pg.exec(`insert into cp_partners(id,code,legal_name,email,pix,terms_version,terms_text) values ('${b}','mhmetal','Duplicate','b@test.invalid','pix','1','test')`),/unique/)
  const db={rpc:async()=>({}),from:table=>({
    select:()=>({eq:(_,key)=>({maybeSingle:async()=>({data:table==='user_subscriptions'?{user_id:b,stripe_subscription_id:'sub'}:(await pg.query('select linked_at from cp_referrals where member=$1',[key])).rows[0]})})}),
    insert:async r=>{try{await pg.query('insert into cp_receipts(invoice,member,subscription,cents,paid_at,due_at) values($1,$2,$3,$4,$5,$6)',[r.invoice,r.member,r.subscription,r.cents,r.paid_at,r.due_at]);return {}}catch(error){return {error}}}
