@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    {"source":"/parceiros","destination":"https://www.canta.pro/parceiros","permanent":false}
+  ],
   "rewrites": [
     {
       "source": "/((?!api(?:/|$)).*)",

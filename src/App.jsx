@@ -223,6 +223,7 @@ function AccountApp() {
 }
 
 function App() {
+  if (/^\/parceiros\/?$/.test(window.location.pathname)) return <Partners />;
   return (
     <AuthProvider>
       <Router>
