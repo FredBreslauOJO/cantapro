@@ -1,3 +1,4 @@
+import {portalHeaders,hasSecondFactor,publicSettings} from '../server/partnerAccess.js'
 import {allRows,cleanCode,newCode,members,totals,payoutDay} from '../server/partnerReport.js'
 import {verifyReceipt} from '../server/partnerBenefits.js'
 import {clients} from '../server/billing.js'
@@ -10,6 +11,12 @@ async function read(query){
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
+ portalHeaders(req,res)
+ if(req.method==='OPTIONS')return res.status(204).end()
+ if(req.method==='GET'){
+  const settings=publicSettings(process.env)
+  return settings?res.json(settings):res.status(503).end()
+ }
  if(process.env.PARTNERS_ENABLED!=='true')return res.status(503).end()
  if(req.method!=='POST')return res.status(405).end()
  if(!req.headers['content-type']?.startsWith('application/json')||req.headers['sec-fetch-site']==='cross-site')return res.status(403).end()
@@ -22,6 +29,7 @@ export default async function handler(req,res){
  const now=new Date().toISOString()
  const fail=()=>res.status(400).end()
  try{
+ if(action!=='link'&&!hasSecondFactor(req,user))return res.status(403).json({mfa:true})
  if(admin&&['verify','settle','approve'].includes(action)){
    // Only inspect claims after Supabase authenticated this same access token.
    const token=req.headers.authorization.split(' ')[1]
@@ -43,7 +51,11 @@ export default async function handler(req,res){
  }
  if(action==='apply'){
    if(typeof pix!=='string'||accept!==version||!user.email_confirmed_at||typeof name!=='string'||!/^.{2,80} .{2,80}$/.test(name.trim())||!/^([a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(pix))return fail()
-   await read(db.from('cp_partners').insert({code:newCode(),id:user.id,email:user.email,legal_name:name.trim(),pix,terms_version:version,terms_text:terms}))
+   const alias=code===undefined?newCode():cleanCode(code)
+   if(!alias||!/^[a-z][a-z0-9]{3,19}$/.test(alias)||/^(admin|cantapro|suporte|stripe|oficial|support|canta|parceiros)$/.test(alias))return res.status(422).end()
+   const saved=await db.from('cp_partners').insert({code:alias,id:user.id,email:user.email,legal_name:name.trim(),pix,terms_version:version,terms_text:terms})
+   if(saved.error?.code==='23505')return res.status(409).json({code:'UNAVAILABLE'})
+   if(saved.error)throw saved.error
  }else if(admin&&action==='approve'){
    await read(db.from('cp_partners').update({approved_by:user.id,approved_at:now}).eq('id',id).is('approved_at',null).select('id').single())
  }else if(admin&&['settle','verify'].includes(action)){

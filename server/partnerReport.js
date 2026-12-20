@@ -5,7 +5,7 @@ export function newCode(){
 }
 export function cleanCode(value){
  const code=typeof value==='string'?value.toLowerCase().replace(/[ -]/g,''):''
- return /^(cp[a-z2-9]{8}|[a-f0-9]{32})$/.test(code)?code:null
+ return /^([a-z][a-z0-9]{3,19}|[a-f0-9]{32})$/.test(code)?code:null
 }
 export function payoutDay(when){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',month:'numeric',year:'numeric'}).formatToParts(new Date(when))

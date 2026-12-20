@@ -1,7 +1,7 @@
 import {supabase} from './supabase'
 export function normalize(value){
  const code=String(value||'').trim().toLowerCase().replace(/[ -]/g,'')
- return /^(cp[a-z2-9]{8}|[a-f0-9]{32})$/.test(code)?code:''
+ return /^([a-z][a-z0-9]{3,19}|[a-f0-9]{32})$/.test(code)?code:''
 }
 export function remember(value){
  const code=normalize(value)

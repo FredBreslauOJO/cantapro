@@ -190,7 +190,7 @@ const AuthenticatedApp = () => {
 
       <div className={`w-full ${isAuthenticated && !hideNavigation ? 'pb-24' : ''}`}>
         <Routes>
-          <Route path="/parceiros" element={<ProtectedRoute><Partners /></ProtectedRoute>} />
+          <Route path="/parceiros" element={<Partners />} />
           <Route path="/tutorial" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
 
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />

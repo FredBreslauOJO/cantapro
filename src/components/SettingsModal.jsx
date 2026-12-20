@@ -156,7 +156,7 @@ export default function SettingsModal({ isOpen, onClose, onOpenPaywall }) {
                   )}
 
                   {/* 👇 MUDANÇA: Link para o site do Tutorial */}
-                  <a href="/parceiros" className="block text-center bg-black text-white py-3 rounded-xl font-bold uppercase text-xs tracking-widest">{t("Parcerias","Partners","Alianzas")}</a>
+                  <a href="https://www.canta.pro/parceiros" className="block text-center bg-black text-white py-3 rounded-xl font-bold uppercase text-xs tracking-widest">{t("Parcerias","Partners","Alianzas")}</a>
                   <a href={"https://www.canta.pro/tutorial?lang="+lang} target="_blank" rel="noopener noreferrer" onClick={onClose} className="w-full py-3 border-2 border-black text-black text-[10px] sm:text-xs font-black uppercase tracking-widest rounded-xl hover:bg-gray-50 transition-all flex items-center justify-center gap-2 active:scale-95">
                     <RefreshCw size={14} /> {t("Aprenda Como Usar", "How to use Canta.Pro", "Cómo usar Canta.Pro")}
                   </a>

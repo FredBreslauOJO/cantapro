@@ -1,8 +1,11 @@
+import {portalHeaders,hasSecondFactor} from '../server/partnerAccess.js'
 import {partnerTrial} from '../server/partnerBenefits.js';
 import {verifyBilling} from '../server/readiness.js';
 import {regionalOffer,matchesOffer} from '../server/region.js';
 import { clients, authenticatedUser, appUrl, PRICES } from '../server/billing.js';
 export default async function handler(req, res) {
+  portalHeaders(req,res)
+  if(req.method==='OPTIONS')return res.status(204).end()
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido.' });
   try {
     const { stripe, db } = clients();
@@ -14,6 +17,7 @@ export default async function handler(req, res) {
     if(!offer || body.cents!==offer.cents) return res.status(409).json({code:'OFFER_CHANGED'});
     const benefit=body.partnerBenefit===true
     if(benefit){
+      if(!hasSecondFactor(req,user))return res.status(403).json({error:'Confirme o segundo fator no portal.'})
       if(process.env.PARTNERS_ENABLED!=='true')return res.status(403).json({error:'Programa indisponível.'})
       const {data,error}=await db.from('cp_partners').select('approved_at').eq('id',user.id).single()
       if(error||!data?.approved_at)return res.status(403).json({error:'Aprovação necessária.'})
