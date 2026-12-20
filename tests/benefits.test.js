@@ -1,19 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {couponId,partnerPromo,verifyReceipt} from '../server/partnerBenefits.js'
+import {partnerTrial,verifyReceipt} from '../server/partnerBenefits.js'
 import {creditInvoice} from '../server/partnerInvoice.js'
-test('partner discount restricted to one customer, one product and 12 months',async()=>{
- let coupon,promo
- const stripe={prices:{retrieve:async()=>({product:'pro'})},coupons:{retrieve:async()=>{if(!coupon)throw {code:'resource_missing'};return coupon},create:async x=>coupon={...x,valid:true}},promotionCodes:{list:async()=>({data:promo?[promo]:[]}),create:async x=>promo={...x,id:'p',active:true}}}
- assert.equal(await partnerPromo(stripe,'price','customer','uid'),'p')
- assert.equal(promo.promotion.coupon,couponId)
- assert.equal(promo.max_redemptions,1)
- assert.equal(promo.customer,'customer')
- assert.equal(coupon.duration_in_months,12)
- promo.times_redeemed=1
- await assert.rejects(partnerPromo(stripe,'price','customer','uid'))
- coupon.percent_off=90
- await assert.rejects(partnerPromo(stripe,'price','customer','uid'))
+test('one year of Pro tied to approved member, even on leap days',()=>{
+ const trial=partnerTrial('member',[],new Date('2028-02-29T15:00:00Z'))
+ assert.equal(trial.subscription_data.trial_end,Date.parse('2029-02-28T15:00:00Z')/1000)
+ assert.equal(trial.subscription_data.trial_settings.end_behavior.missing_payment_method,'cancel')
+ assert.equal(trial.subscription_data.metadata.user_id,'member')
+ assert.equal(partnerTrial('member',[{status:'canceled',metadata:trial.metadata}]),null)
+ assert.ok(partnerTrial('member',[{status:'canceled',metadata:{}}]))
 })
 test('no commission on free, duplicate or unrelated invoice',async()=>{
  const rows=new Map()

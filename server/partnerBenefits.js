@@ -1,23 +1,12 @@
-export const couponId='CANTAPRO_PARTNER_12M_V1'
-export async function prepareCoupon(stripe,priceId){
- const {product}=await stripe.prices.retrieve(priceId)
- let coupon
- try{coupon=await stripe.coupons.retrieve(couponId,{expand:['applies_to']})}
- catch(err){
-   if(err.code!=='resource_missing')throw err
-   await stripe.coupons.create({id:couponId,name:'CantaPro • Parceiros 12 meses',percent_off:100,duration:'repeating',duration_in_months:12,applies_to:{products:[product]}},{idempotencyKey:couponId})
-   coupon=await stripe.coupons.retrieve(couponId,{expand:['applies_to']})
- }
- if(!coupon.valid||coupon.duration!=='repeating'||coupon.duration_in_months!==12||coupon.percent_off!==100||coupon.applies_to?.products?.length!==1||coupon.applies_to.products[0]!==product)throw Error('Invalid partner coupon')
- return coupon.id
-}
-export async function partnerPromo(stripe,priceId,customer,member){
- const coupon=await prepareCoupon(stripe,priceId)
- const code='CP'+member.replaceAll('-','').toUpperCase()
- const existing=await stripe.promotionCodes.list({code,customer,limit:1})
- const promo=existing.data[0]||await stripe.promotionCodes.create({code,customer,max_redemptions:1,promotion:{type:'coupon',coupon}},{idempotencyKey:'cp-benefit-'+member})
- if(!promo.active||promo.times_redeemed||promo.customer!==customer||promo.promotion.coupon!==coupon||promo.max_redemptions!==1)throw Error('Invalid promotion')
- return promo.id
+export function partnerTrial(member,subscriptions,now=new Date()){
+ if(subscriptions.some(s=>s.metadata?.partner_benefit==='yes'&&s.status!=='incomplete_expired'))return null
+ const end=new Date(now)
+ end.setUTCFullYear(end.getUTCFullYear()+1)
+ if(end.getUTCMonth()!==now.getUTCMonth())end.setUTCDate(0)
+ const metadata={user_id:member,partner_benefit:'yes'}
+ return {metadata,payment_method_collection:'if_required',
+   subscription_data:{metadata,trial_end:Math.floor(end.getTime()/1000),
+    trial_settings:{end_behavior:{missing_payment_method:'cancel'}}}}
 }
 export async function verifyReceipt(stripe,row){
  const payments=await stripe.invoicePayments.list({invoice:row.invoice,status:'paid',limit:2})

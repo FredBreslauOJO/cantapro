@@ -1,5 +1,5 @@
-import {prepareCoupon,verifyReceipt} from '../server/partnerBenefits.js'
-import {clients,PRICES} from '../server/billing.js'
+import {verifyReceipt} from '../server/partnerBenefits.js'
+import {clients} from '../server/billing.js'
 import {authenticatedUser,database} from '../server/billing.js'
 import {terms,version} from '../src/partnerTerms.js'
 async function read(query){
@@ -19,15 +19,6 @@ export default async function handler(req,res){
  const now=new Date().toISOString()
  const fail=()=>res.status(400).end()
  try{
- if(admin&&action==='coupon'){
-   try{await prepareCoupon(clients().stripe,PRICES.monthly)}catch(error){
-     const status=Number(error.statusCode)||0
-     const reason=String(error.code||error.type||'configuration').replace(/[^a-zA-Z_]/g,'')
-     const param=String(error.param||'').replace(/[^a-zA-Z_]/g,'')
-     return res.json({ok:false,detail:[status,reason,param].join(' ')})
-   }
-   return res.json({ok:true})
- }
  if(action==='link'){
    if(!/^[a-f0-9]{32}$/.test(code)||Date.now()-Date.parse(user.created_at)>86400000)return fail()
    const partner=await read(db.from('cp_partners').select('id,approved_at').eq('code',code).maybeSingle())

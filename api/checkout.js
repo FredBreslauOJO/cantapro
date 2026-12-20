@@ -1,4 +1,4 @@
-import {partnerPromo} from '../server/partnerBenefits.js';
+import {partnerTrial} from '../server/partnerBenefits.js';
 import {verifyBilling} from '../server/readiness.js';
 import {regionalOffer,matchesOffer} from '../server/region.js';
 import { clients, authenticatedUser, appUrl, PRICES } from '../server/billing.js';
@@ -40,7 +40,8 @@ export default async function handler(req, res) {
     if (current.has_more || current.data.some(sub => !['canceled', 'incomplete_expired'].includes(sub.status))) {
       return res.status(409).json({ error: 'Você já tem uma assinatura. Use Gerenciar assinatura para alterar o plano.' });
     }
-    const promotion=benefit?await partnerPromo(stripe,priceId,customer,user.id):null
+    const trial=benefit?partnerTrial(user.id,current.data):null
+    if(benefit&&!trial)return res.status(409).json({error:'Benefício já utilizado nesta conta.'})
     const { data: attempt, error: claimError } = await db.rpc('claim_checkout', { p_user_id: user.id, p_plan: 'pro' });
     if (claimError) return res.status(409).json({ error: 'Já existe uma tentativa de assinatura em andamento. Aguarde até 35 minutos ou conclua o checkout aberto.' });
     if (attempt.session_id) {
@@ -54,8 +55,7 @@ export default async function handler(req, res) {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription', customer, client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
-      subscription_data: { metadata: { user_id: user.id } }, metadata: { user_id: user.id },
-      ...(benefit?{discounts:[{promotion_code:promotion}],metadata:{user_id:user.id,partner_benefit:'yes'}}:{allow_promotion_codes:true}), locale,
+      ...(benefit?trial:{subscription_data:{metadata:{user_id:user.id}},metadata:{user_id:user.id},allow_promotion_codes:true}),locale,
       expires_at: Math.floor(new Date(attempt.expires_at).getTime() / 1000),
       success_url: `${appUrl()}/sucesso`, cancel_url: `${appUrl()}/`,
     }, { idempotencyKey: `canta-checkout-${attempt.request_id}` });

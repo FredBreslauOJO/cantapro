@@ -55,7 +55,6 @@ export default function Partners(){
  <h2 className="text-xl font-bold">Painel administrativo</h2>
  <p>{data.partners.length} parceiros cadastrados • {data.partners.filter(p=>!p.approved_at).length} aguardando aprovação</p>
  {!data.partners.length&&<p>Nenhuma solicitação recebida. Os novos cadastros aparecerão aqui para sua aprovação.</p>}
- <button className="block underline" onClick={()=>send('coupon').then(result=>notify(result.ok?'Cupom de 12 meses validado no Stripe.':'Stripe • '+result.detail)).catch(()=>notify('Falha ao validar cupom no Stripe.'))}>Preparar ou conferir cupom de 12 meses</button>
  <button className="rounded-lg bg-black text-white px-4 py-2" onClick={()=>run('status')}>Atualizar lista</button>
  </section>}
  {error&&<p role="alert">Programa indisponível ou dados inválidos. Verifique antes de tentar novamente.</p>}
@@ -71,8 +70,8 @@ export default function Partners(){
  {data.admin?<p>{p.email} • Pix {p.pix}</p>:<p>{data.count} cadastros indicados</p>}
  {p.approved_at?<p>{location.origin}/?ref={p.code}</p>:data.admin?<button onClick={()=>run('approve',{id:p.id})}>Aprovar cadastro</button>:<p>Em análise</p>}
  {p.approved_at&&!data.admin&&<div className="space-y-2">
- <p>Pro gratuito por 12 meses para parceiros aprovados sem assinatura ativa. Uma ativação por conta. Depois, renovação automática por {offer.price}/mês no preço atual. Cancele antes da renovação para evitar cobrança.</p>
- <button className="rounded-lg bg-black text-white p-3" disabled={!offer.available} onClick={()=>openBilling('checkout',{plan:'monthly',cents:offer.cents,partnerBenefit:true}).catch(e=>notify(e.message))}>Conferir desconto no Stripe</button>
+ <p>Pro gratuito por 12 meses para parceiros aprovados sem assinatura ativa. Uma ativação por conta. Sem forma de pagamento vinculada, o benefício termina automaticamente. Com forma de pagamento válida, a assinatura renova por {offer.price}/mês no preço atual. Cancele antes da renovação para evitar cobrança.</p>
+ <button className="rounded-lg bg-black text-white p-3" disabled={!offer.available} onClick={()=>openBilling('checkout',{plan:'monthly',cents:offer.cents,partnerBenefit:true}).catch(e=>notify(e.message))}>Conferir 12 meses grátis no Stripe</button>
  </div>}
  {data.ledger.filter(r=>r.partner===p.id).map((r,i)=><div key={i} className="border-t py-2">
  R$ {(r.cents/100).toFixed(2)} • {r.voided_at?'Anulada':r.settled_at?'Pago em '+date(r.settled_at):'Liberação em '+date(r.due_at)}
