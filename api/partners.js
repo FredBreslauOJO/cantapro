@@ -1,3 +1,5 @@
+import {prepareCoupon,verifyReceipt} from '../server/partnerBenefits.js'
+import {clients,PRICES} from '../server/billing.js'
 import {authenticatedUser,database} from '../server/billing.js'
 import {terms,version} from '../src/partnerTerms.js'
 async function read(query){
@@ -17,6 +19,10 @@ export default async function handler(req,res){
  const now=new Date().toISOString()
  const fail=()=>res.status(400).end()
  try{
+ if(admin&&action==='coupon'){
+   await prepareCoupon(clients().stripe,PRICES.monthly)
+   return res.json({ok:true})
+ }
  if(action==='link'){
    if(!/^[a-f0-9]{32}$/.test(code)||Date.now()-Date.parse(user.created_at)>86400000)return fail()
    const partner=await read(db.from('cp_partners').select('id,approved_at').eq('code',code).maybeSingle())
@@ -32,9 +38,15 @@ export default async function handler(req,res){
    await read(db.from('cp_partners').insert({id:user.id,email:user.email,legal_name:name.trim(),pix,terms_version:version,terms_text:terms}))
  }else if(admin&&action==='approve'){
    await read(db.from('cp_partners').update({approved_by:user.id,approved_at:now}).eq('id',id).is('approved_at',null).select('id').single())
- }else if(admin&&['settle','void'].includes(action)){
+ }else if(admin&&['settle','void','verify'].includes(action)){
    const row=await read(db.from('cp_ledger').select('*').eq('invoice',id).single())
    if(row.settled_at||row.voided_at)return fail()
+   if(action==='verify'||action==='settle'){
+     const state=await verifyReceipt(clients().stripe,row)
+     if(state==='refunded')await read(db.from('cp_receipts').update({voided_at:now}).eq('invoice',id).is('settled_at',null).is('voided_at',null).select('invoice').single())
+     if(action==='verify')return res.json({state})
+     if(state!=='clear')return fail()
+   }
    if(action==='settle'&&(Date.parse(row.due_at)>Date.now()||!/^E[A-Za-z0-9]{31}$/.test(reference)))return fail()
    await read(db.from('cp_receipts').update(action==='void'?{voided_at:now}:{settled_at:now,settled_by:user.id,pix_reference:reference}).eq('invoice',id).is('settled_at',null).is('voided_at',null).select('invoice').single())
  }else if(action!=='status')return fail()

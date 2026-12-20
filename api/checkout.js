@@ -1,3 +1,4 @@
+import {partnerPromo} from '../server/partnerBenefits.js';
 import {verifyBilling} from '../server/readiness.js';
 import {regionalOffer,matchesOffer} from '../server/region.js';
 import { clients, authenticatedUser, appUrl, PRICES } from '../server/billing.js';
@@ -11,6 +12,12 @@ export default async function handler(req, res) {
     if (body?.plan !== 'monthly') return res.status(400).json({ error: 'Plano inválido.' });
     const offer=regionalOffer(req.headers['x-vercel-ip-country']);
     if(!offer || body.cents!==offer.cents) return res.status(409).json({code:'OFFER_CHANGED'});
+    const benefit=body.partnerBenefit===true
+    if(benefit){
+      if(process.env.PARTNERS_ENABLED!=='true')return res.status(403).json({error:'Programa indisponível.'})
+      const {data,error}=await db.from('cp_partners').select('approved_at').eq('id',user.id).single()
+      if(error||!data?.approved_at)return res.status(403).json({error:'Aprovação necessária.'})
+    }
     const priceId=PRICES[offer.key];
     if(!priceId) return res.status(503).json({error:'Checkout indisponível.'});
     await verifyBilling(stripe,PRICES);
@@ -33,11 +40,13 @@ export default async function handler(req, res) {
     if (current.has_more || current.data.some(sub => !['canceled', 'incomplete_expired'].includes(sub.status))) {
       return res.status(409).json({ error: 'Você já tem uma assinatura. Use Gerenciar assinatura para alterar o plano.' });
     }
+    const promotion=benefit?await partnerPromo(stripe,priceId,customer,user.id):null
     const { data: attempt, error: claimError } = await db.rpc('claim_checkout', { p_user_id: user.id, p_plan: 'pro' });
     if (claimError) return res.status(409).json({ error: 'Já existe uma tentativa de assinatura em andamento. Aguarde até 35 minutos ou conclua o checkout aberto.' });
     if (attempt.session_id) {
       const pending = await stripe.checkout.sessions.retrieve(attempt.session_id, { expand: ['line_items'] });
       if (pending.line_items?.data?.[0]?.price?.id !== priceId) return res.status(409).json({error:'Aguarde o checkout anterior expirar.'});
+      if(Boolean(pending.metadata?.partner_benefit)!==benefit)return res.status(409).json({error:'Aguarde o checkout anterior expirar antes de mudar a oferta.'})
       if (pending.locale !== locale) return res.status(409).json({error:'Aguarde o checkout anterior expirar.'});
       if (pending.status === 'open') return res.status(200).json({ url: pending.url });
       return res.status(409).json({ error: 'Este checkout foi concluído ou expirou. Consulte sua assinatura antes de tentar novamente.' });
@@ -46,7 +55,7 @@ export default async function handler(req, res) {
       mode: 'subscription', customer, client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: { metadata: { user_id: user.id } }, metadata: { user_id: user.id },
-      allow_promotion_codes: true, locale,
+      ...(benefit?{discounts:[{promotion_code:promotion}],metadata:{user_id:user.id,partner_benefit:'yes'}}:{allow_promotion_codes:true}), locale,
       expires_at: Math.floor(new Date(attempt.expires_at).getTime() / 1000),
       success_url: `${appUrl()}/sucesso`, cancel_url: `${appUrl()}/`,
     }, { idempotencyKey: `canta-checkout-${attempt.request_id}` });
