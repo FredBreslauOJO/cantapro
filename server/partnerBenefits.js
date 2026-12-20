@@ -17,7 +17,8 @@ export async function verifyReceipt(stripe,row){
  if(paid.payment.payment_intent)id=(await stripe.paymentIntents.retrieve(paid.payment.payment_intent)).latest_charge
  if(!id)return 'review'
  const charge=await stripe.charges.retrieve(id)
- if(charge.refunded)return 'refunded'
- if(charge.disputed||charge.amount_refunded||!charge.paid||charge.amount!==row.cents||charge.currency!=='brl')return 'review'
+ if(charge.amount!==row.cents||charge.amount_captured!==row.cents||charge.currency!=='brl'||!charge.paid)return 'review'
+ if(charge.refunded&&charge.amount_refunded===row.cents)return 'refunded'
+ if(charge.disputed!==false||charge.amount_refunded!==0||charge.refunded!==false||charge.captured!==true||charge.status!=='succeeded')return 'review'
  return 'clear'
 }

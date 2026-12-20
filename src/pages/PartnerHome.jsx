@@ -10,7 +10,7 @@ export default function PartnerHome({partner,data,refresh}){
  const {subscribers:list,summary:s,kit}=data
  const code=partner.code.toUpperCase()
  const link=location.origin+'/?ref='+code
- const pitch='Eu uso o CantaPro para organizar letras e repertórios. Você pode testar de graça e, se assinar o Pro pela minha indicação, recebo comissão. Meu código é '+code+'. '+link
+ const pitch='Quer organizar suas letras e repertórios? Conheça o CantaPro. Você pode testar de graça e, se assinar o Pro pela minha indicação, recebo comissão. Meu código é '+code+'. '+link
  const active=list.filter(m=>m.status==='Ativa').length
  const converted=list.filter(m=>m.months).length
  const forecast=list.reduce((acc,m)=>acc+m.estimate,0)

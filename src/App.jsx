@@ -7,7 +7,20 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import UpdatePassword from './pages/UpdatePassword';
 import Setlists from './pages/Setlists';
-import SetlistEdit from './pages/SetlistEdit';
+import {Component,lazy,Suspense} from 'react'
+class EditorBoundary extends Component {
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+  if(!this.state.failed)return this.props.children
+  return <div role="alert" className="p-6">
+   <p>{t('Não foi possível abrir o editor. Verifique sua conexão ou instalação offline.', 'Editor unavailable. Check your connection or offline installation.', 'No se pudo abrir el editor. Revisa la conexión o la instalación sin conexión.')}</p>
+   <button className="underline p-3" onClick={()=>location.reload()}>{t('Recarregar','Reload','Recargar')}</button>
+   <Link to="/">{t('Voltar','Back','Volver')}</Link>
+  </div>
+ }
+}
+const SetlistEdit=lazy(()=>import('./pages/SetlistEdit'))
 import Songs from './pages/Songs';
 import SongEdit from './pages/SongEdit';
 import PlaySong from './pages/PlaySong';
@@ -187,7 +200,7 @@ const AuthenticatedApp = () => {
           <Route path="/sucesso" element={<Success />} />
 
           <Route path="/" element={<ProtectedRoute><Setlists /></ProtectedRoute>} />
-          <Route path="/setlists/:id/edit" element={<ProtectedRoute><SetlistEdit /></ProtectedRoute>} />
+          <Route path="/setlists/:id/edit" element={<ProtectedRoute><EditorBoundary><Suspense fallback={<SplashScreen/>}><SetlistEdit /></Suspense></EditorBoundary></ProtectedRoute>} />
           <Route path="/setlists/:id/play/:songIndex" element={<ProtectedRoute><PlaySong /></ProtectedRoute>} />
           <Route path="/join/:id" element={<JoinSetlist />} />
 
