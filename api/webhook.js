@@ -1,3 +1,4 @@
+import {creditInvoice} from '../server/partnerInvoice.js';
 import { clients, subscriptionPlan } from '../server/billing.js';
 export const config = { api: { bodyParser: false } };
 const relevant = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded',
@@ -27,6 +28,7 @@ export async function processEvent(event, stripe, db) {
     if (!['canceled','incomplete_expired'].includes(previous.status)) throw new Error('Multiple subscriptions require reconciliation');
   }
   const plan = subscriptionPlan(sub);
+
   const period = sub.current_period_end || sub.items.data[0]?.current_period_end;
   const { error: saveError } = await db.rpc('apply_stripe_subscription', {
     p_event_id: event.id, p_created: event.created, p_user_id: userId, p_customer: customer,
@@ -34,6 +36,7 @@ export async function processEvent(event, stripe, db) {
     p_period_end: period ? new Date(period * 1000).toISOString() : null,
   });
   if (saveError) throw new Error(saveError.message);
+  if(process.env.PARTNERS_ENABLED==='true' && event.type==='invoice.paid') await creditInvoice(db,object,userId,id);
 }
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();

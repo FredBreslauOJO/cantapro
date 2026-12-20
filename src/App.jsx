@@ -136,7 +136,9 @@ const Navigation = ({ onOpenSettings, onOpenPaywall }) => {
   );
 };
 
+import Partners,{useReferral} from './pages/Partners';
 const AuthenticatedApp = () => {
+  useReferral();
   const { isAuthenticated, plan, profile, user, isRecovery, isOnline } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -175,6 +177,7 @@ const AuthenticatedApp = () => {
 
       <div className={`w-full ${isAuthenticated && !hideNavigation ? 'pb-24' : ''}`}>
         <Routes>
+          <Route path="/parceiros" element={<ProtectedRoute><Partners /></ProtectedRoute>} />
           <Route path="/tutorial" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
 
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
