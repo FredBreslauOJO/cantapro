@@ -35,6 +35,13 @@ export default function Partners(){
  useEffect(()=>{send('status').then(set).catch(()=>warn(true))},[])
  return <main className="max-w-2xl mx-auto p-6 pb-36 space-y-5 overflow-auto h-full">
  <h1 className="text-3xl font-bold">Parcerias</h1>
+ {!data&&!error&&<p role="status">Carregando parcerias...</p>}
+ {data?.admin&&<section className="rounded-xl border p-5 space-y-3">
+ <h2 className="text-xl font-bold">Painel administrativo</h2>
+ <p>{data.partners.length} parceiros cadastrados • {data.partners.filter(p=>!p.approved_at).length} aguardando aprovação</p>
+ {!data.partners.length&&<p>Nenhuma solicitação recebida. Os novos cadastros aparecerão aqui para sua aprovação.</p>}
+ <button className="rounded-lg bg-black text-white px-4 py-2" onClick={()=>run('status')}>Atualizar lista</button>
+ </section>}
  {error&&<p role="alert">Programa indisponível ou dados inválidos. Verifique antes de tentar novamente.</p>}
  {data&&!data.admin&&!data.partners.length&&<form className="grid gap-4" onSubmit={e=>{e.preventDefault();run('apply',Object.fromEntries(new FormData(e.target)))}}>
  <p className="whitespace-pre-line">{terms}</p>
